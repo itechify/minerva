@@ -34,7 +34,7 @@ describe("a map's Map Loot panel", () => {
       name: "Pig's Head",
       rate: "64",
       icon: "https://osmsdataexplorer.com/data/current/images/items/04000008.png",
-      href: "https://maplestory.market/items/4000008?ref=76rbdbd7",
+      href: "/api/market-page/4000008",
     });
   });
 

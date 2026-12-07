@@ -1,8 +1,8 @@
 //! The Deal Finder (ADR 0014): while the player has it on (Ctrl+Shift+D by default), the
 //! shell captures the game's client area a few times a second, the Player Shop reader reads
 //! the open Player Shop's listings, and a Deal Badge beside each one says whether its price
-//! is a deal against the Deal Line: the Market Line (ADR 0011), or maplestory.market's figure
-//! (ADR 0030), the player chose in the Settings window. A listing is a deal when the price of one item is at least the Deal Margin
+//! is a deal against the Deal Line: the Market Line (ADR 0011), or Cozy Markets' Going rate
+//! (ADR 0034), the player chose in the Settings window. A listing is a deal when the price of one item is at least the Deal Margin
 //! (a percentage, 0 by default) below the item's price on the Deal Line. A throwing star or
 //! a bullet is one set however many it holds (the listing's number), so its listing's whole
 //! price is compared.
@@ -14,7 +14,7 @@
 //! Only what the reader is sure of is judged: a name that isn't one item's (unreadable, or
 //! cut short and shared by several), or a price not in the game's shape, gets a "?" badge,
 //! never another item's verdict. Equipment is judged by its name alone: Market Lines keep
-//! one price per item, whatever its stats, and maplestory.market's are of every copy.
+//! one price per item, whatever its stats, and Cozy Markets' is of every copy.
 //!
 //! A name cut short and shared by several items is named by the Item Tooltip the game shows
 //! while the player hovers its listing: when the pointer is on its slot, and the tooltip's
@@ -30,7 +30,7 @@
 use crate::item_card::item_id;
 use crate::item_lookup::item_key;
 use crate::item_tooltip::ItemTooltip;
-use crate::maplestory_market::Market;
+use crate::cozy_markets::{Market, World};
 use crate::market_prices::DealLine;
 use crate::osms_items::{ItemFacts, ItemSet, ScrollTier};
 use crate::panel::{GameWindow, ScreenRect, Size, clear_of};
@@ -45,13 +45,15 @@ pub struct DealFinderView {
     pub on: bool,
     /// The Deal Line's name; `None` with nothing to judge against.
     pub deal_line: Option<String>,
-    /// The Deal Line is one of maplestory.market's figures: the panel credits it.
+    /// The Deal Line is Cozy Markets' Going rate: the panel credits it.
     pub from_market: bool,
-    /// What the Settings window offers as the Deal Line: maplestory.market's figures while
-    /// they are on, then the player's Market Lines.
+    /// What the Settings window offers as the Deal Line: Cozy Markets' Going rate while it is
+    /// on, then the player's Market Lines.
     pub choices: Vec<DealLineChoice>,
-    /// "Market prices from maplestory.market" is on.
+    /// "Prices from Cozy Markets" is on.
     pub market_prices: bool,
+    /// The game world whose prices they are, as the Settings window picks it.
+    pub market_world: World,
     /// How far below the Deal Line a price must be to be a deal, in percent.
     pub margin_percent: u32,
     /// A Player Shop's listings were found in the latest capture.
@@ -289,7 +291,7 @@ impl DealFinder {
         self.items.get(row as usize).cloned().flatten()
     }
 
-    /// Each listing's badge, judged against `line` (maplestory.market's figures from `market`)
+    /// Each listing's badge, judged against `line` (Cozy Markets' Going rate from `market`)
     /// with the Deal Margin `margin_percent`, its items from `items` (none yet: every badge is
     /// "?"); tops from `top`, the badges' window's top on screen.
     /// `opened` is the badge (on screen) the Item Card showing opened from, with its items.
@@ -350,7 +352,7 @@ impl DealFinder {
                         let item = DealItem { id: item_id(ids[0]), name: item.name.clone(), rechargeable: item.rechargeable };
                         let price = match line {
                             Some(DealLine::Line(line)) => line.prices.get(&item.id).map(|price| price.mesos),
-                            Some(DealLine::Source(source)) => market.price(source, &item.id),
+                            Some(DealLine::GoingRate) => market.price(&item.id),
                             None => None,
                         };
                         match price {

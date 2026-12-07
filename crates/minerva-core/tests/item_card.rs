@@ -1,9 +1,9 @@
 //! The Item Card (ADR 0010): the player hovers an item in the game and presses
 //! Ctrl+Shift+I. The shell captures the game's client area with the pointer, the Item
 //! Tooltip's name is read, and the card shows at the pointer what the game's tooltip
-//! doesn't: what a shop pays for the item, and the market prices the player keeps for it on
-//! their Market Lines (ADR 0011), with links to its MeowDB page and to its page on
-//! maplestory.market. Failures go to the Owl Bubble.
+//! doesn't: what a shop pays for the item, Cozy Markets' Going rate (ADR 0034), and the market
+//! prices the player keeps for it on their Market Lines (ADR 0011), with links to its MeowDB
+//! page and to its page on Cozy Markets. Failures go to the Owl Bubble.
 //!
 //! The readings here stand for what the Item Tooltip reader made of a capture. OSMS's item
 //! files are made up in their shapes ([`common::items`]).
@@ -19,7 +19,7 @@ use common::{FakeSource, ItemSetAnswer, GAME, SAVED_AT, DAY, overlaps, POINTER, 
 use common::items::{ItemWorld, cash, equip, etc, item_world, scroll, setup, use_item, weapon};
 use minerva_core::{
     Action, Minerva, Foreground, Hotkey, ItemCard, ItemHit, ItemCardChoice, ItemCardView, ItemLookup, ItemTooltip,
-    Asking, Basis, GoingRate, ItemTooltipReading, Listed, MarketAnswer, MarketAsk, MarketEdit, MarketImport, MarketPrice, MarketRows, NameProblem, Sales,
+    Basis, GoingRate, ItemTooltipReading, MarketAnswer, MarketAsk, MarketEdit, MarketImport, MarketPrice, MarketRows, NameProblem, Window, World,
     read_market_answer, OurWindow, PanelSizes, PanelState, Request, SavedMarketLine,
     SavedMarketPrices, ScreenPoint, ScreenRect, ShopPrice, SourceRow, Recognition, Size, SourceError, meowdb,
 };
@@ -784,13 +784,16 @@ fn market_page(minerva: &Minerva) -> Option<String> {
 }
 
 #[test]
-fn the_cards_market_section_opens_the_items_page_on_maplestory_market() {
+fn the_cards_market_section_opens_the_items_page_on_cozy_markets_in_the_players_world() {
     let mut minerva = started();
     assert_eq!(market_page(&minerva), None, "no card");
 
     press_over(&mut minerva, "Bronze Ore", 1_000);
+    // Through the site, which knows Cozy Markets' number for the item.
+    assert_eq!(market_page(&minerva).as_deref(), Some("https://owlofminerva.app/api/market-page/4010000"));
 
-    assert_eq!(market_page(&minerva).as_deref(), Some("https://maplestory.market/items/4010000?ref=76rbdbd7"));
+    minerva.act(Action::SetMarketWorld { world: World::Zenith });
+    assert_eq!(market_page(&minerva).as_deref(), Some("https://owlofminerva.app/api/market-page/4010000?world=zenith"));
 }
 
 #[test]
@@ -799,7 +802,7 @@ fn of_items_that_look_alike_the_market_page_is_the_first_ones_whose_prices_the_c
 
     press_over(&mut minerva, "Red Potion", 1_000);
 
-    assert_eq!(market_page(&minerva).as_deref(), Some("https://maplestory.market/items/2000000?ref=76rbdbd7"));
+    assert_eq!(market_page(&minerva).as_deref(), Some("https://owlofminerva.app/api/market-page/2000000"));
 }
 
 #[test]
@@ -810,14 +813,14 @@ fn of_items_sharing_a_name_the_market_page_is_the_picked_ones_and_none_before_th
 
     minerva.pick_card_item("01032001");
 
-    assert_eq!(market_page(&minerva).as_deref(), Some("https://maplestory.market/items/1032001?ref=76rbdbd7"));
+    assert_eq!(market_page(&minerva).as_deref(), Some("https://owlofminerva.app/api/market-page/1032001"));
 }
 
 #[test]
 fn the_card_credits_osms_for_its_data_and_the_sites_it_links_to() {
     let card = card_of(shop(), "Bronze Ore");
 
-    assert_eq!(card.credit, "Data: OSMS Data Explorer · Pages: NiaMeowDB, maplestory.market");
+    assert_eq!(card.credit, "Data: OSMS Data Explorer · Pages: NiaMeowDB, Cozy Markets");
 }
 
 #[test]
@@ -900,14 +903,14 @@ fn not_set(names: &[&str]) -> Vec<(String, Option<u64>)> {
 }
 
 #[test]
-fn a_new_players_card_has_maplestory_markets_figures_and_no_lines_of_their_own() {
+fn a_new_players_card_has_cozy_markets_going_rate_and_no_lines_of_their_own() {
     let mut minerva = started();
     minerva.restore_market_prices(SavedMarketPrices::default());
 
     let state = press_over(&mut minerva, "Bronze Ore", 1_000);
 
     assert!(market(&state).is_empty());
-    let loading = MarketRows { going_rate: SourceRow::Loading, cheapest: SourceRow::Loading, any_roll: false };
+    let loading = MarketRows { going_rate: SourceRow::Loading, any_roll: false, world: World::Windia };
     assert_eq!(card(&state).expect("a card").market_rows, Some(Box::new(loading)));
     assert_eq!(editing(&state), None);
 }
@@ -1464,25 +1467,32 @@ fn imported_prices_are_saved_with_the_rest_and_restored_at_the_next_launch() {
     assert_eq!(market(&state), [("Your price".to_string(), None), ("Typical".to_string(), Some(500_000))]);
 }
 
-// maplestory.market's figures on the card (ADR 0030): the site's Worker answers in its shape,
-// made up here; nothing real from maplestory.market is in the tests.
+// Cozy Markets' Going rate on the card (ADR 0034): the site's Worker answers in its shape, made
+// up here; nothing real from Cozy Markets is in the tests.
 
-/// When the made-up Worker pulled its made-up tables: a little before `SAVED_AT`.
-const PULLED: u64 = SAVED_AT - 10 * 60_000;
+/// When Cozy Markets made the made-up file: a little before `SAVED_AT`. Its next is due 6 hours
+/// after that.
+const MADE: u64 = SAVED_AT - 10 * 60_000;
+const NEXT: u64 = MADE + 6 * 60 * 60_000;
 
-/// The made-up Worker's answer, in its shape: `prices` and `listed`, each `null` or a table
-/// with the items given.
-fn worker(prices: Option<&str>, listed: Option<&str>) -> MarketAnswer {
-    let table = |items: Option<&str>| items.map_or("null".to_string(), |items| format!(r#"{{"pulledAt":{PULLED},"items":{{{items}}}}}"#));
-    read_market_answer(200, &format!(r#"{{"prices":{},"listed":{}}}"#, table(prices), table(listed)))
+/// The made-up Worker's answer, in its shape, for `world`: when the file was made and its next
+/// is due (`null` both while it has none), and the items given.
+fn worker_in(world: &str, items: Option<&str>) -> MarketAnswer {
+    let body = match items {
+        Some(items) => format!(r#"{{"world":"{world}","updatedAt":{MADE},"nextAt":{NEXT},"items":{{{items}}}}}"#),
+        None => format!(r#"{{"world":"{world}","updatedAt":null,"nextAt":null,"items":{{}}}}"#),
+    };
+    read_market_answer(200, &body)
 }
 
-/// A made-up row of /api/prices for item `id` (maplestory.market's number), its Going rate
-/// `reference` (JSON, or `null`).
-fn priced(id: &str, reference: &str) -> String {
-    format!(
-        r#""{id}":{{"reference":{reference},"sold":{{"sales":12,"units":40,"avg_unit_price":130.5,"median_unit_price":120,"day_sales":3,"day_units":9}},"seen":{{"listings":30,"median_unit_price":125,"p25_unit_price":110,"p75_unit_price":160}}}}"#
-    )
+fn worker(items: Option<&str>) -> MarketAnswer {
+    worker_in("windia", items)
+}
+
+/// A made-up item in the Worker's answer, by the game's item ID as a number: usually `usual`,
+/// the middle of what it sold for in the last day.
+fn priced(id: &str, usual: u64) -> String {
+    format!(r#""{id}":{{"usual":{usual},"basis":"sold","window":"day","listings":30,"sales":12}}"#)
 }
 
 /// The ask the card made at the tick after its press, answered with `answer`.
@@ -1493,82 +1503,109 @@ fn answer_the_ask(minerva: &mut Minerva, at_ms: u64, answer: MarketAnswer) -> Pa
 }
 
 fn rows(state: &PanelState) -> MarketRows {
-    *card(state).expect("a card").market_rows.expect("maplestory.market's rows")
+    *card(state).expect("a card").market_rows.expect("Cozy Markets' row")
 }
 
 #[test]
-fn a_cards_item_is_asked_of_the_site_and_its_going_rate_and_cheapest_listing_shown() {
+fn a_cards_item_is_asked_of_the_site_and_its_going_rate_shown() {
     let mut minerva = started();
     press_over(&mut minerva, "Bronze Ore", 1_000);
     assert_eq!(rows(minerva.panel_state()).going_rate, SourceRow::Loading, "until the site answers");
 
     let asks = minerva.tick(1_100).market_asks.clone();
-    assert_eq!(asks.iter().map(MarketAsk::path).collect::<Vec<_>>(), ["api/market?ids=4010000"]);
-    let reference = r#"{"unit_price":120.4,"basis":"sold","samples":12,"scope":"item"}"#;
-    let answer = worker(Some(&priced("4010000", reference)), Some(r#""4010000":{"min_unit_price":95,"listings":7}"#));
-    let state = minerva.on_market_answer(asks[0].id, answer).clone();
+    assert_eq!(asks.iter().map(MarketAsk::path).collect::<Vec<_>>(), ["api/prices?world=windia&ids=4010000"]);
+    let state = minerva.on_market_answer(asks[0].id, worker(Some(&priced("4010000", 120)))).clone();
 
-    let going_rate = GoingRate { mesos: 120, basis: Basis::Sold, samples: 12 };
-    let sales = Some(Sales { sales: 12, today: 3 });
-    let asking = Some(Asking { low: 110, high: 160, listings: 30 });
+    let going_rate = GoingRate { mesos: 120, basis: Basis::Sold, window: Window::Day, listings: 30, sales: 12 };
     assert_eq!(
         rows(&state),
-        MarketRows {
-            going_rate: SourceRow::GoingRate { going_rate, sales, asking, as_of_unix_ms: PULLED },
-            cheapest: SourceRow::Cheapest { listed: Listed { cheapest: 95, listings: 7 }, as_of_unix_ms: PULLED },
-            any_roll: false,
-        }
+        MarketRows { going_rate: SourceRow::GoingRate { going_rate, as_of_unix_ms: MADE }, any_roll: false, world: World::Windia }
     );
     assert!(state.market_asks.is_empty());
     assert_eq!(market(&state), not_set(&["Your price"]), "the player's lines below");
 }
 
 #[test]
-fn the_rows_say_when_maplestory_market_has_no_figure_for_the_item() {
+fn the_row_says_when_cozy_markets_has_no_going_rate_for_the_item() {
     let mut minerva = started();
-    // Neither listed nor sold lately: in neither table.
+    // Too few listings and sales lately: not in the file.
     press_over(&mut minerva, "Bronze Ore", 1_000);
-    let state = answer_the_ask(&mut minerva, 1_100, worker(Some(""), Some("")));
-    assert_eq!((rows(&state).going_rate, rows(&state).cheapest), (SourceRow::NoneListed, SourceRow::NoneListed));
+    let state = answer_the_ask(&mut minerva, 1_100, worker(Some("")));
+    assert_eq!(rows(&state).going_rate, SourceRow::NoPrice);
 
-    // Equipment, with no Going rate: its sales too few, its asking prices too far apart.
+    // Equipment: of every copy, whatever its stats.
     press_over(&mut minerva, "Blue Moon", 2_000);
-    let state = answer_the_ask(&mut minerva, 2_100, worker(Some(&priced("1002067", "null")), Some("")));
-    assert_eq!(rows(&state), MarketRows { going_rate: SourceRow::NoPrice, cheapest: SourceRow::NoneListed, any_roll: true });
+    let state = answer_the_ask(&mut minerva, 2_100, worker(Some("")));
+    assert_eq!(rows(&state), MarketRows { going_rate: SourceRow::NoPrice, any_roll: true, world: World::Windia });
 
-    // The site has never pulled a table (it has no key).
+    // The site has never pulled a file (it has no key).
     press_over(&mut minerva, "Red Potion", 3_000);
-    let state = answer_the_ask(&mut minerva, 3_100, worker(None, None));
-    assert_eq!((rows(&state).going_rate, rows(&state).cheapest), (SourceRow::NotAvailable, SourceRow::NotAvailable));
+    let state = answer_the_ask(&mut minerva, 3_100, worker(None));
+    assert_eq!(rows(&state).going_rate, SourceRow::NotAvailable);
 }
 
 #[test]
-fn with_the_site_unreachable_the_rows_say_so_and_it_is_asked_again_a_minute_on() {
+fn with_the_site_unreachable_the_row_says_so_and_it_is_asked_again_a_minute_on() {
     let mut minerva = started();
     press_over(&mut minerva, "Bronze Ore", 1_000);
 
     let state = answer_the_ask(&mut minerva, 1_100, MarketAnswer::Failed { why: "the site couldn't be reached".into() });
-    assert_eq!(rows(&state).cheapest, SourceRow::NotAvailable);
+    assert_eq!(rows(&state).going_rate, SourceRow::NotAvailable);
     assert!(minerva.tick(30_000).market_asks.is_empty(), "not again within a minute");
 
-    let state = answer_the_ask(&mut minerva, 61_200, worker(Some(""), Some(r#""4010000":{"min_unit_price":95,"listings":7}"#)));
-    assert_eq!(rows(&state).cheapest, SourceRow::Cheapest { listed: Listed { cheapest: 95, listings: 7 }, as_of_unix_ms: PULLED });
+    let state = answer_the_ask(&mut minerva, 61_200, worker(Some(&priced("4010000", 95))));
+    assert!(matches!(rows(&state).going_rate, SourceRow::GoingRate { going_rate: GoingRate { mesos: 95, .. }, .. }));
 }
 
 #[test]
-fn an_items_figures_are_asked_again_only_once_the_sites_table_is_an_hour_old() {
+fn an_items_going_rate_is_asked_again_only_once_cozy_markets_next_file_is_due() {
     let mut minerva = started_at(FakeSource::osms_offline().with_items(shop()), SAVED_AT);
     press_over(&mut minerva, "Bronze Ore", 1_000);
-    answer_the_ask(&mut minerva, 1_100, worker(Some(""), Some(r#""4010000":{"min_unit_price":95,"listings":7}"#)));
+    answer_the_ask(&mut minerva, 1_100, worker(Some(&priced("4010000", 95))));
 
-    press_over(&mut minerva, "Bronze Ore", 120_000);
-    assert!(minerva.tick(120_100).market_asks.is_empty(), "held");
+    // Hours on, but the next file isn't due yet.
+    minerva.on_wall_clock(NEXT - 60_000);
+    press_over(&mut minerva, "Bronze Ore", 3 * 60 * 60_000);
+    assert!(minerva.tick(3 * 60 * 60_000 + 100).market_asks.is_empty(), "held");
 
-    // The table was pulled 10 minutes before; 50 minutes on, it is an hour old.
-    minerva.on_wall_clock(SAVED_AT + 50 * 60_000);
-    let state = minerva.tick(130_000).clone();
+    // Due, and the Worker will have pulled it: 10 minutes after.
+    minerva.on_wall_clock(NEXT + 10 * 60_000);
+    let state = minerva.tick(3 * 60 * 60_000 + 200).clone();
     assert_eq!(state.market_asks.len(), 1, "asked again");
-    assert!(matches!(rows(&state).cheapest, SourceRow::Cheapest { .. }), "what is held shows meanwhile");
+    assert!(matches!(rows(&state).going_rate, SourceRow::GoingRate { .. }), "what is held shows meanwhile");
+
+    // The file was late: the Worker still has the one before. Not asked again for 5 minutes.
+    let ask = state.market_asks[0].id;
+    minerva.on_market_answer(ask, worker(Some(&priced("4010000", 95))));
+    assert!(minerva.tick(3 * 60 * 60_000 + 4 * 60_000).market_asks.is_empty(), "not again within 5 minutes");
+    let ask = minerva.tick(3 * 60 * 60_000 + 6 * 60_000).market_asks.clone();
+    assert_eq!(ask.len(), 1);
+
+    // An hour late (Cozy Markets stalled): asked again only hourly.
+    minerva.on_market_answer(ask[0].id, worker(Some(&priced("4010000", 95))));
+    minerva.on_wall_clock(NEXT + 61 * 60_000);
+    assert!(minerva.tick(3 * 60 * 60_000 + 30 * 60_000).market_asks.is_empty(), "not within the hour");
+    assert_eq!(minerva.tick(3 * 60 * 60_000 + 67 * 60_000).market_asks.len(), 1);
+}
+
+#[test]
+fn the_world_picked_in_settings_is_asked_for_and_what_is_held_from_another_goes() {
+    let mut minerva = started();
+    assert_eq!(minerva.settings().market_world, World::Windia, "Windia unless the player picks another");
+    press_over(&mut minerva, "Bronze Ore", 1_000);
+    answer_the_ask(&mut minerva, 1_100, worker(Some(&priced("4010000", 95))));
+
+    let state = minerva.act(Action::SetMarketWorld { world: World::Zenith }).clone();
+    assert_eq!(state.deal_finder.market_world, World::Zenith);
+    assert_eq!(rows(&state).going_rate, SourceRow::Loading, "Windia's gone at once");
+    assert_eq!(minerva.settings().market_world, World::Zenith, "saved with the settings");
+    let asks = minerva.tick(2_000).market_asks.clone();
+    assert_eq!(asks.iter().map(MarketAsk::path).collect::<Vec<_>>(), ["api/prices?world=zenith&ids=4010000"]);
+    assert_eq!(rows(minerva.panel_state()).going_rate, SourceRow::Loading, "Windia's no more");
+
+    let state = minerva.on_market_answer(asks[0].id, worker_in("zenith", Some(&priced("4010000", 150)))).clone();
+    assert!(matches!(rows(&state).going_rate, SourceRow::GoingRate { going_rate: GoingRate { mesos: 150, .. }, .. }));
+    assert_eq!(rows(&state).world, World::Zenith);
 }
 
 #[test]
@@ -1580,7 +1617,7 @@ fn turned_off_nothing_is_asked_and_the_card_shows_none_of_it() {
     let state = minerva.act(Action::SetMarketPrices { on: false }).clone();
     assert_eq!(card(&state).expect("a card").market_rows, None);
     assert!(state.market_asks.is_empty(), "the ask under way dropped");
-    let state = minerva.on_market_answer(asks[0].id, worker(Some(""), Some(""))).clone();
+    let state = minerva.on_market_answer(asks[0].id, worker(Some(""))).clone();
     assert_eq!(card(&state).expect("a card").market_rows, None);
     assert!(minerva.tick(120_000).market_asks.is_empty());
     assert!(!minerva.settings().market_prices, "saved with the settings");

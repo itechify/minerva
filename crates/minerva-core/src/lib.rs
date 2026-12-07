@@ -24,7 +24,7 @@ mod map_index;
 mod map_loot;
 mod map_mark;
 mod map_preview;
-mod maplestory_market;
+mod cozy_markets;
 mod market_prices;
 mod matcher;
 mod minimap_title;
@@ -71,9 +71,8 @@ pub use item_card::{
 };
 pub use map_loot::{MAP_LOOT_VERSION, MapLootAnswer, MapLootItem, MapLootUpload, MapLootVisit, SavedMapLoot, read_map_loot_answer};
 pub use market_prices::{MARKET_PRICES_VERSION, MarketImport, MarketPrice, SavedMarketLine, SavedMarketPrices};
-pub use maplestory_market::{
-    Asking, Basis, CHEAPEST_LINE, GOING_RATE_LINE, GoingRate, ItemFigures, Listed, MARKET_REF, MarketAnswer, MarketAsk, MarketRows, Priced, Sales,
-    SourceRow, read_market_answer,
+pub use cozy_markets::{
+    Basis, GOING_RATE_LINE, GoingRate, MarketAnswer, MarketAsk, MarketRows, SourceRow, Window, World, market_page, read_market_answer,
 };
 pub use item_lookup::{ItemChoice, ItemHit, ItemLookup, ItemLookupLine, OurWindow};
 pub use owl_bubble::{OwlBubble, OwlLine, OwlMood};
@@ -127,9 +126,9 @@ use game_data::Refreshes;
 use grind_tracker::GrindTracker;
 use hotkey_settings::HotkeySettings;
 use settings_window::SettingsPlace;
-use item_card::{Editing, ItemCards, Pressed, market_page};
+use item_card::{Editing, ItemCards, Pressed};
 use loader::{Held, Load, Loaded, Loader};
-use maplestory_market::{Market, SourceLine};
+use cozy_markets::Market;
 use market_prices::{DealLine, MarketPrices};
 use item_lookup::ItemLookups;
 use discord_link::DiscordLink;
@@ -350,7 +349,7 @@ pub struct PanelState {
     /// the answer to [`Minerva::on_map_loot_answer`]. Not sent to the overlay.
     #[serde(skip_serializing)]
     pub map_loot_uploads: Vec<MapLootUpload>,
-    /// The asks of the site for maplestory.market's figures under way (ADR 0030), for the shell
+    /// The asks of the site for Cozy Markets' figures under way (ADR 0034), for the shell
     /// to make: a few items each, a card's or a shop's. The shell makes each once, by its id,
     /// and tells the answer to [`Minerva::on_market_answer`]. Not sent to the overlay.
     #[serde(skip_serializing)]
@@ -633,8 +632,8 @@ pub struct Minerva {
     market_prices: MarketPrices,
     /// The Map Loot waiting to be sent, and the upload under way (ADR 0033).
     map_loot: map_loot::MapLoot,
-    /// maplestory.market's figures held, which the Item Card shows above the player's, and the
-    /// asks for more under way (ADR 0030).
+    /// Cozy Markets' figures held, which the Item Card shows above the player's, and the
+    /// asks for more under way (ADR 0034).
     market: Market,
     /// The Deal Finder, and the Player Shop it read last.
     deal_finder: DealFinder,
@@ -1243,6 +1242,10 @@ impl Minerva {
                     self.market.stop();
                 }
             }
+            Action::SetMarketWorld { world } => {
+                self.settings.market_world = world;
+                self.market.set_world(world);
+            }
             Action::UpdateNow => self.updater.update_now(),
             Action::UpdateWhenIQuit => self.updater.when_i_quit(),
             Action::UpdateLater => self.updater.later(),
@@ -1598,7 +1601,7 @@ impl Minerva {
     /// ([`read_market_answer`], or [`MarketAnswer::Failed`] when it couldn't be made). An
     /// answer to an ask no longer under way changes nothing.
     pub fn on_market_answer(&mut self, id: u64, answer: MarketAnswer) -> &PanelState {
-        self.record(Event::MarketAnswer { id, answer: answer.clone() });
+        self.record(Event::PriceAnswer { id, answer: answer.clone() });
         self.market.answer(id, answer);
         self.sync_panel()
     }
@@ -1998,8 +2001,8 @@ impl Minerva {
     }
 
     /// The player chose `line` as the Deal Line in the Settings window, which the Deal Finder
-    /// compares listings with: a Market Line's ID, or one of maplestory.market's figures'
-    /// ([`GOING_RATE_LINE`], [`CHEAPEST_LINE`]). Saved with the market prices.
+    /// compares listings with: a Market Line's ID, or Cozy Markets' Going rate's
+    /// ([`GOING_RATE_LINE`]). Saved with the market prices.
     pub fn choose_deal_line(&mut self, line: &str) -> &PanelState {
         self.record(Event::ChooseDealLine { line: line.to_string() });
         self.market_prices.choose_deal_line(line);
@@ -2029,11 +2032,11 @@ impl Minerva {
     }
 
     /// The player clicked one of the Item Card's market section's buttons to look the item
-    /// up on maplestory.market: open the card's item's page there. `None` while no card
-    /// shows.
+    /// up on Cozy Markets: open the card's item's page there, in the player's world. `None`
+    /// while no card shows.
     pub fn open_card_market(&self) -> Option<Request> {
         let Some(ShownItemCard { view: ItemCardView::Card(card), .. }) = &self.state.item_card else { return None };
-        Some(Request::OpenInBrowser { url: market_page(&card.id) })
+        Some(Request::OpenInBrowser { url: market_page(&card.id, self.settings.market_world) })
     }
 
     /// The player clicked the price on the Item Card's Market Line `line` (its ID), or its
@@ -2326,8 +2329,8 @@ impl Minerva {
         self.map_loot.ask(at_ms, self.items.items().ok(), |name| leaderboards.sends_for(name));
         self.discord.tick(at_ms, self.bests_window.open);
         self.updater.tick(at_ms, self.settings.check_for_updates);
-        // maplestory.market's figures the card and the Deal Finder last wanted.
-        self.market.tick(at_ms, self.wall_clock, self.settings.market_prices);
+        // Cozy Markets' figures the card and the Deal Finder last wanted, in the player's world.
+        self.market.tick(at_ms, self.wall_clock, self.settings.market_prices, self.settings.market_world);
         self.load_osms(at_ms);
         if self.maps.held().is_some() {
             self.sync_shown_map();
@@ -2624,13 +2627,13 @@ impl Minerva {
         let from_market = self.settings.market_prices;
         let deal_line = self.market_prices.deal_line(from_market);
         let badges = self.deal_finder.badges(items, deal_line, &self.market, self.settings.deal_margin_percent, top, opened);
-        // maplestory.market's figures for the card's item, and the shop's while one of them is
-        // the Deal Line, asked for at the next tick.
+        // Cozy Markets' figures for the card's item, and the shop's while its Going rate is the
+        // Deal Line, asked for at the next tick.
         let card = match self.state.item_card.as_ref().map(|shown| &shown.view) {
             Some(ItemCardView::Card(card)) => Some(card.id.clone()),
             _ => None,
         };
-        let shop = badges.iter().filter(|_| matches!(deal_line, Some(DealLine::Source(_)))).filter_map(|badge| match &badge.verdict {
+        let shop = badges.iter().filter(|_| matches!(deal_line, Some(DealLine::GoingRate))).filter_map(|badge| match &badge.verdict {
             Verdict::Deal { item, .. } | Verdict::NoDeal { item, .. } | Verdict::NoPrice { item, .. } => Some(item.id.clone()),
             Verdict::Unknown => None,
         });
@@ -2641,9 +2644,9 @@ impl Minerva {
             }
         }
         self.market.want(wanted);
-        let sources = [SourceLine::GoingRate, SourceLine::Cheapest].into_iter().filter(|_| from_market);
-        let choices = sources
-            .map(|source| (source.id(), source.name()))
+        let going_rate = from_market.then_some((GOING_RATE_LINE, cozy_markets::GOING_RATE_NAME));
+        let choices = going_rate
+            .into_iter()
             .chain(self.market_prices.lines().iter().map(|line| (line.id.as_str(), line.name.as_str())))
             .map(|(id, name)| DealLineChoice { id: id.to_string(), name: name.to_string(), chosen: deal_line.is_some_and(|line| line.id() == id) })
             .collect();
@@ -2651,9 +2654,10 @@ impl Minerva {
         self.state.deal_finder = DealFinderView {
             on: self.deal_finder.on,
             deal_line: deal_line.map(|line| line.name().to_string()),
-            from_market: matches!(deal_line, Some(DealLine::Source(_))),
+            from_market: matches!(deal_line, Some(DealLine::GoingRate)),
             choices,
             market_prices: from_market,
+            market_world: self.settings.market_world,
             margin_percent: self.settings.deal_margin_percent,
             shop_found: self.deal_finder.shop().is_some(),
         };

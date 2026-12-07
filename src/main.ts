@@ -997,7 +997,7 @@ mobRows.addEventListener("click", (e) => {
 
 /**
  * The Deal Finder's line, while it is on: whether it has found a Player Shop, the Deal Line
- * it compares listings with (maplestory.market's figures credited by name), and the Deal
+ * it compares listings with (Cozy Markets' Going rate credited by name), and the Deal
  * Margin when there is one.
  */
 function renderDealFinder(panel: PanelState) {
@@ -1005,7 +1005,7 @@ function renderDealFinder(panel: PanelState) {
   dealFinderEl.hidden = !deal.on;
   if (!deal.on) return;
   dealState.textContent = deal.shopFound ? "· reading the shop" : "· open a Player Shop";
-  const compared = deal.fromMarket ? `maplestory.market's ${deal.dealLine}` : deal.dealLine;
+  const compared = deal.fromMarket ? `Cozy Markets' ${deal.dealLine}` : deal.dealLine;
   const line = compared ? `Comparing with ${compared}` : "No Market Line to compare with";
   dealDetail.textContent = deal.marginPercent > 0 ? `${line}, ${deal.marginPercent}% below` : line;
   const key = panel.hotkeys.dealFinder;

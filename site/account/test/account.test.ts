@@ -209,7 +209,7 @@ describe("the admin page", () => {
       newBests: { day: 12, week: 90 },
       topsTaken: { day: 3, week: 20 },
       portraits: { on: false, checkedAt: null },
-      market: { on: true, prices: null, listed: null },
+      market: { on: true, windia: null, zenith: null },
     };
 
     expect(overviewLines(overview)).toEqual([
@@ -220,7 +220,7 @@ describe("the admin page", () => {
       "Top spots taken: 3 in the last day, 20 in the last week.",
     ]);
     expect(portraitsLine(overview)).toBe("Off: the Worker has no ClassicRank key.");
-    expect(marketLines(overview)).toEqual(["Going rates: never asked for.", "Listings: never asked for."]);
+    expect(marketLines(overview)).toEqual(["Windia: never asked for.", "Zenith: never asked for."]);
     expect(reportsWaiting(overview)).toBe("No open reports.");
     expect(reportsWaiting({ ...overview, reports: 1 })).toBe("1 open report to read.");
   });
@@ -228,7 +228,7 @@ describe("the admin page", () => {
   it("says what went wrong in words, or leaves it to the page to say it can't reach the site", () => {
     expect(failureText(401, "not-maintainer")).toBe("You've been signed out. Reload the page to sign in again.");
     expect(failureText(404, "no-entry")).toBe("That's gone already. The page shows what's there now.");
-    expect(failureText(409, "market-off")).toBe("Off: the Worker has no maplestory.market key.");
+    expect(failureText(409, "market-off")).toBe("Off: the Worker has no Cozy Markets key.");
     expect([failureText(0, null), failureText(500, null)]).toEqual([null, null]);
   });
 

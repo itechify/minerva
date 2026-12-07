@@ -4,8 +4,8 @@
 //! linking this install to an Account (#152, ADR 0023): each request about it
 //! (`PanelState::discord_link_requests`) is made once, with the key, and starting a link opens
 //! the link page here, so its link token never reaches the core. And each ask for
-//! maplestory.market's figures (`PanelState::market_asks`, ADR 0030) is made once, with no key:
-//! the site's Worker holds maplestory.market's.
+//! Cozy Markets' figures (`PanelState::market_asks`, ADR 0034) is made once, with no key: the
+//! site's Worker holds Cozy Markets'.
 //!
 //! The Leaderboard Key, which ties a Character's name to this install, is kept here and never
 //! handed to the core: everything the core takes in goes into a Bug Report, and those go into
@@ -106,7 +106,7 @@ fn make(path: &Path) -> Result<String, String> {
 }
 
 /// Makes the core's uploads, its Map Loot uploads, its requests about linking to Discord, and
-/// its asks for maplestory.market's figures.
+/// its asks for Cozy Markets' figures.
 pub struct Uploader {
     key: KeyFile,
     /// The data source's: one HTTP client for all that Minerva fetches and sends.
@@ -117,7 +117,7 @@ pub struct Uploader {
     map_loot_made: u64,
     /// The id of the last request about linking made.
     link_request_made: u64,
-    /// The id of the last ask for maplestory.market's figures made.
+    /// The id of the last ask for Cozy Markets' figures made.
     market_ask_made: u64,
     /// Where the answers go, for the core loop.
     commands: Sender<Command>,
@@ -187,7 +187,7 @@ impl Uploader {
         }
     }
 
-    /// Make each of `asks` (the core's for maplestory.market's figures) not made yet, in the
+    /// Make each of `asks` (the core's for Cozy Markets' figures) not made yet, in the
     /// background; each answer comes back to the core loop as [`Command::MarketAnswer`].
     pub fn sync_market(&mut self, asks: &[MarketAsk]) {
         let made = self.market_ask_made;

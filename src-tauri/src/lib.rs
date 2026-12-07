@@ -143,8 +143,7 @@ pub(crate) enum Command {
     LeaderboardAnswer { id: u64, answer: LeaderboardAnswer },
     /// The site answered the core's Map Loot upload `id` (or it couldn't be made).
     MapLootAnswer { id: u64, answer: MapLootAnswer },
-    /// The site answered the core's ask `id` for maplestory.market's figures (or it couldn't be
-    /// made).
+    /// The site answered the core's ask `id` for Cozy Markets' figures (or it couldn't be made).
     MarketAnswer { id: u64, answer: MarketAnswer },
     /// The player pressed Link Discord in the Personal Bests window.
     LinkDiscord,
@@ -191,8 +190,8 @@ pub(crate) enum Command {
     PickCardItem(String),
     /// The player clicked the Item Card's name: open the item's MeowDB page.
     OpenCardMeowdbPage,
-    /// The player clicked one of the Item Card's buttons that look the item up on
-    /// maplestory.market: open the item's page there.
+    /// The player clicked one of the Item Card's buttons that look the item up on Cozy
+    /// Markets: open the item's page there.
     OpenCardMarket,
     /// The player clicked the price on the Item Card's Market Line with this ID.
     EditCardMarketPrice(String),

@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: superseded by ADR-0034
 ---
 
 # Market prices from maplestory.market

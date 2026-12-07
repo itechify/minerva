@@ -90,10 +90,13 @@ pub struct Settings {
     /// The Grind Tracker's Loot section is open, showing the mesos and Items picked up; it starts
     /// collapsed (#171).
     pub loot_open: bool,
-    /// "Market prices from maplestory.market" (Settings' switch, ADR 0030): Item Cards show its
-    /// Going rate and Cheapest now, and the Deal Finder may judge against them. Off, Minerva
-    /// asks for none. Files from before it have it on.
+    /// "Prices from Cozy Markets" (Settings' switch, ADR 0034; maplestory.market's before it,
+    /// ADR 0030): Item Cards show its Going rate, and the Deal Finder may judge against it. Off,
+    /// Minerva asks for none. Files from before it have it on.
     pub market_prices: bool,
+    /// The game world whose Free Market the prices are from (Settings' World). Files from
+    /// before it have Windia, which Cozy Markets prices without being told.
+    pub market_world: crate::World,
     /// How solid the panel and the Grind Tracker are drawn over the game, in percent (Settings'
     /// Opacity slider, 30 to 100). Files from before it have them fully solid.
     pub window_opacity_percent: u32,
@@ -125,6 +128,7 @@ impl Default for Settings {
             link_prompt_dismissed: false,
             loot_open: false,
             market_prices: true,
+            market_world: crate::World::Windia,
             window_opacity_percent: 100,
         }
     }

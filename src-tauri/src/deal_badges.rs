@@ -34,7 +34,7 @@ struct BadgesView<'a> {
     badges: &'a [DealBadge],
     /// The Deal Line's name, for each badge's words.
     deal_line: Option<&'a str>,
-    /// The Deal Line is one of maplestory.market's figures, which the player can't set a price on.
+    /// The Deal Line is Cozy Markets' Going rate, which the player can't set a price on.
     from_market: bool,
 }
 

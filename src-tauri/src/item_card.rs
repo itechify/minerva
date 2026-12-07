@@ -76,7 +76,7 @@ pub fn item_card_open_meowdb(commands: State<'_, Sender<Command>>) {
     let _ = commands.send(Command::OpenCardMeowdbPage);
 }
 
-/// The player clicked one of the card's buttons that look the item up on maplestory.market.
+/// The player clicked one of the card's buttons that look the item up on Cozy Markets.
 #[tauri::command]
 pub fn item_card_open_market(commands: State<'_, Sender<Command>>) {
     let _ = commands.send(Command::OpenCardMarket);

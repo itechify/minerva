@@ -40,16 +40,25 @@ export type SettingsPage = {
   windowOpacityPercent: number;
   /** "Check for updates". */
   checksOn: boolean;
-  /** "Prices from maplestory.market". */
+  /** "Prices from Cozy Markets". */
   marketPrices: boolean;
-  /** What the Deal Line may be, the chosen one marked: maplestory.market's figures while
-   *  they're on, then the player's Market Lines. */
+  /** World: whose Free Market the prices are from. */
+  marketWorld: World;
+  /** What the Deal Line may be, the chosen one marked: Cozy Markets' Going rate while it's
+   *  on, then the player's Market Lines. */
   dealLines: DealLineChoice[];
   gameData: GameData;
 };
 
 /** Mirror of `minerva_core::DealLineChoice`. */
 type DealLineChoice = { id: string; name: string; chosen: boolean };
+
+/** Mirror of `minerva_core::World`, with the names the World choices show. */
+type World = "windia" | "zenith";
+const WORLDS: [World, string][] = [
+  ["windia", "Windia"],
+  ["zenith", "Zenith"],
+];
 
 const panelEl = byId("panel");
 const settingsEl = byId("settings");
@@ -65,6 +74,7 @@ const windowOpacity = byId("window-opacity") as HTMLInputElement;
 const windowOpacityValue = byId("window-opacity-value");
 const checkForUpdatesOn = byId("check-for-updates-on") as HTMLInputElement;
 const marketPricesOn = byId("market-prices-on") as HTMLInputElement;
+const marketWorlds = byId("market-worlds");
 const dealLineChoices = byId("deal-line-choices");
 const gameDataState = byId("game-data-state");
 const gameDataRefresh = byId("game-data-refresh") as HTMLButtonElement;
@@ -257,8 +267,9 @@ function takeKeys(view: SettingsWindow) {
  * Changing one, its row waits for the new keys, which the keys pressed now are (see the
  * keydown handler below), with its instruction, or why the keys pressed were refused, under
  * it. Every change is saved at once, and the line by Restore defaults says so. The rows are
- * drawn anew on every change, so the focus is put back where it was. Then Opacity, maplestory.market's
- * switch, the Deal Line and the Deal Margin, the Grind Tracker's switch, Game Data and Updates.
+ * drawn anew on every change, so the focus is put back where it was. Then Opacity, Cozy Markets'
+ * switch and World, the Deal Line and the Deal Margin, the Grind Tracker's switch, Game Data and
+ * Updates.
  */
 function render(page: SettingsPage) {
   shown = page;
@@ -283,6 +294,7 @@ function render(page: SettingsPage) {
   if (!draggingOpacity) showOpacity(page.windowOpacityPercent);
   checkForUpdatesOn.checked = page.checksOn;
   marketPricesOn.checked = page.marketPrices;
+  for (const radio of marketWorlds.querySelectorAll<HTMLInputElement>("input")) radio.checked = radio.value === page.marketWorld;
   const linesRedrawn = changed("deal-lines", page.dealLines);
   if (linesRedrawn) dealLineChoices.replaceChildren(...page.dealLines.map(dealLineChoice));
   const gameData = gameDataText(page.gameData);
@@ -402,6 +414,21 @@ function dealLineChoice(choice: DealLineChoice): HTMLLabelElement {
 }
 
 marketPricesOn.addEventListener("change", () => invoke("act", { action: { setMarketPrices: { on: marketPricesOn.checked } } }));
+
+/** One world the prices may be from: a radio and its name, as a Deal Line choice is. */
+function worldChoice([world, name]: [World, string]): HTMLLabelElement {
+  const label = document.createElement("label");
+  label.className = "deal-line-choice";
+  const radio = document.createElement("input");
+  radio.type = "radio";
+  radio.name = "market-world";
+  radio.value = world;
+  radio.dataset.focus = `market-world:${world}`;
+  radio.addEventListener("change", () => invoke("act", { action: { setMarketWorld: { world } } }));
+  label.append(radio, span("name", name));
+  return label;
+}
+marketWorlds.replaceChildren(...WORLDS.map(worldChoice));
 
 checkForUpdatesOn.addEventListener("change", () =>
   invoke("act", { action: { setCheckForUpdates: { on: checkForUpdatesOn.checked } } }),

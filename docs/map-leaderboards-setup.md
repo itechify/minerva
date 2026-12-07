@@ -64,15 +64,15 @@ pnpm exec wrangler secret put CLASSICRANK_KEY --config site/wrangler.jsonc
 
 Paste the key. Check it with `curl -i -H "Authorization: Bearer <key>" https://classicrank.com/api/v1`: the `X-Read-Key` header says `accepted`, and the answer's `your_key` gives its tier. Portraits show from each Character's next upload, and for everyone at the next daily run (the cron trigger in `site/wrangler.jsonc`, 05:17 UTC). Until then the boards show the question-mark figure, so once the deploy with the key is live, run the refresh at once: `curl -X POST -H "Authorization: Bearer $ADMIN_TOKEN" https://owlofminerva.app/api/admin/portraits`, which answers 204 when it's done. For a local run, put `CLASSICRANK_KEY=...` in `site/.dev.vars`, or start `pnpm site:local --key`, which gives it a made-up one; an unknown key is served as ClassicRank's keyless tier, which is enough to try it. To stop the portraits, `pnpm exec wrangler secret delete CLASSICRANK_KEY --config site/wrangler.jsonc`: from then on the answers carry none, and the pages show none.
 
-## 7. Set the maplestory.market key (optional)
+## 7. Set the Cozy Markets key (optional)
 
-The Item Card's and the Deal Finder's prices come from maplestory.market's API (ADR 0030), which the Worker asks with a key: asked for on the Account page at [maplestory.market](https://maplestory.market) and approved by its admins, under its [API terms](https://maplestory.market/docs/api/terms). It is optional: with no secret set, the Worker never asks maplestory.market, and the app shows its prices as not available. The key is a secret, so it is never committed; keep it in the password manager beside `ADMIN_TOKEN`. The key's link code (`?ref=`) isn't secret: the app adds it to its links to maplestory.market.
+The Item Card's and the Deal Finder's prices come from Cozy Markets' Data API (ADR 0034), which the Worker asks with a key: applied for at [cozy.markets/developers](https://cozy.markets/developers#apply) (signed in with Google), approved by its admins by hand, and made with Make my key, which shows it once, under its [usage rules](https://cozy.markets/developers#rules). It is optional: with no secret set, the Worker never asks Cozy Markets, and the app shows its prices as not available. The key is a secret, so it is never committed; keep it in the password manager beside `ADMIN_TOKEN`. Making a new key there turns the old one off at once, so put the new one here straight away.
 
 ```bash
-pnpm exec wrangler secret put MM_API_KEY --config site/wrangler.jsonc
+pnpm exec wrangler secret put COZY_API_KEY --config site/wrangler.jsonc
 ```
 
-Paste the key. Check it with `curl -s "https://owlofminerva.app/api/market?ids=4010000"` once the deploy is live: the first read pulls both tables, and `prices` and `listed` come back with their `pulledAt`. The key's limit (6 requests a minute) is far above what the Worker asks: each table at most once an hour. To stop the prices, `pnpm exec wrangler secret delete MM_API_KEY --config site/wrangler.jsonc`: from then on reads give none, and the app says they're not available.
+Paste the key. Check it with `curl -s "https://owlofminerva.app/api/prices?world=windia&ids=2000002"` once the deploy is live: the first read pulls Windia's file, and `updatedAt` and `nextAt` come back with the item. The key's limit (60 requests a minute on each endpoint) is far above what the Worker asks: each world's file about 4 times a day. To stop the prices, `pnpm exec wrangler secret delete COZY_API_KEY --config site/wrangler.jsonc`: from then on reads give none, and the app says they're not available. The old `MM_API_KEY` (maplestory.market's, ADR 0030) does nothing since; delete it once this Worker is live.
 
 ## 8. Deploy the API before any app that uses it
 

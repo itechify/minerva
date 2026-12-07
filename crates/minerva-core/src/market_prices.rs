@@ -1,16 +1,16 @@
 //! The market prices the player keeps (ADR 0010, ADR 0011): what they found an item sells
 //! for between players, typed into its Item Card, for reference, on Market Lines they name
-//! ("Your price", "Lowest ask"). Every card lists every line, under maplestory.market's
-//! (ADR 0030), and they are saved between launches as the Personal Bests are. And the Deal
-//! Line: the line, or maplestory.market's figure, the Deal Finder judges listings against.
+//! ("Your price", "Lowest ask"). Every card lists every line, under Cozy Markets' Going rate
+//! (ADR 0034), and they are saved between launches as the Personal Bests are. And the Deal
+//! Line: the line, or the Going rate, the Deal Finder judges listings against.
 
-use crate::maplestory_market::SourceLine;
+use crate::cozy_markets::{GOING_RATE_LINE, GOING_RATE_NAME};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
 /// The shape of [`SavedMarketPrices`] this core writes. Bumped whenever it changes: 2 when
 /// the one price became Market Lines (ADR 0011), 3 when a player started with none and no Deal
-/// Line chosen became maplestory.market's Going rate (ADR 0030).
+/// Line chosen became maplestory.market's Going rate (ADR 0030), Cozy Markets' since (ADR 0034).
 pub const MARKET_PRICES_VERSION: u32 = 3;
 
 /// The line a player started with before shape 3, and the one 0.8.0's single price is read
@@ -52,15 +52,15 @@ pub struct SavedMarketPrices {
     pub version: u32,
     pub lines: Vec<SavedMarketLine>,
     /// The Deal Line: what the Deal Finder compares listings with (ADR 0014), by its ID: a
-    /// line's, or one of maplestory.market's figures' ([`SourceLine::id`]); `None` until the
-    /// player chooses one, for the Going rate.
+    /// line's, or the Going rate's ([`GOING_RATE_LINE`]); `None` until the player chooses one,
+    /// for the Going rate. Any other ID is the Going rate too: one of maplestory.market's
+    /// figures' (ADR 0030), saved before Cozy Markets, or a line's since removed.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub deal_line: Option<String>,
 }
 
 impl Default for SavedMarketPrices {
-    /// A player starts with no lines of their own: maplestory.market's figures are on every
-    /// card.
+    /// A player starts with no lines of their own: the Going rate is on every card.
     fn default() -> Self {
         Self { version: MARKET_PRICES_VERSION, lines: Vec::new(), deal_line: None }
     }
@@ -135,8 +135,8 @@ impl MarketImport {
 /// What the Deal Finder judges listings against.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum DealLine<'a> {
-    /// One of maplestory.market's figures (ADR 0030).
-    Source(SourceLine),
+    /// Cozy Markets' Going rate (ADR 0034).
+    GoingRate,
     /// One of the player's Market Lines.
     Line(&'a SavedMarketLine),
 }
@@ -144,14 +144,14 @@ pub(crate) enum DealLine<'a> {
 impl DealLine<'_> {
     pub fn id(&self) -> &str {
         match self {
-            Self::Source(source) => source.id(),
+            Self::GoingRate => GOING_RATE_LINE,
             Self::Line(line) => &line.id,
         }
     }
 
     pub fn name(&self) -> &str {
         match self {
-            Self::Source(source) => source.name(),
+            Self::GoingRate => GOING_RATE_NAME,
             Self::Line(line) => &line.name,
         }
     }
@@ -186,23 +186,20 @@ impl MarketPrices {
         self.saved.lines.iter().find(|known| known.id == line)
     }
 
-    /// The Deal Line, with maplestory.market's figures `from_market` or not: what the player
+    /// The Deal Line, with Cozy Markets' Going rate `from_market` or not: what the player
     /// chose, or the Going rate while they chose none or removed the line they chose. Without
-    /// maplestory.market's figures, the first line in place of one of them. `None` with
-    /// nothing to judge against.
+    /// the Going rate, the first line in place of it. `None` with nothing to judge against.
     pub fn deal_line(&self, from_market: bool) -> Option<DealLine<'_>> {
-        let chosen = self.saved.deal_line.as_deref();
-        if let Some(line) = chosen.and_then(|id| self.line(id)) {
+        if let Some(line) = self.saved.deal_line.as_deref().and_then(|id| self.line(id)) {
             return Some(DealLine::Line(line));
         }
-        let source = chosen.and_then(SourceLine::with_id).unwrap_or(SourceLine::GoingRate);
-        if from_market { Some(DealLine::Source(source)) } else { self.saved.lines.first().map(DealLine::Line) }
+        if from_market { Some(DealLine::GoingRate) } else { self.saved.lines.first().map(DealLine::Line) }
     }
 
-    /// The player chose `line` as the Deal Line: a line's ID, or one of maplestory.market's
-    /// figures'. Nothing changes for a line not held.
+    /// The player chose `line` as the Deal Line: a line's ID, or the Going rate's. Nothing
+    /// changes for a line not held.
     pub fn choose_deal_line(&mut self, line: &str) {
-        if self.line(line).is_none() && SourceLine::with_id(line).is_none() {
+        if self.line(line).is_none() && line != GOING_RATE_LINE {
             return;
         }
         let changed = self.saved.deal_line.as_deref() != Some(line);

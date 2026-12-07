@@ -534,17 +534,14 @@ export interface LootPanel {
   items: LootRow[];
 }
 
-/** An Item in the panel: its name, how many an hour, its picture on OSMS, and its
- *  maplestory.market page, as the Item Card links it. */
+/** An Item in the panel: its name, how many an hour, its picture on OSMS, and its page on
+ *  Cozy Markets, as the Item Card links it (through the Worker, which knows its number there). */
 export interface LootRow {
   name: string;
   rate: string;
   icon: string;
   href: string;
 }
-
-/** The referral code the app's Item Card adds to a maplestory.market link (ADR 0030). */
-const MARKET_REF = "76rbdbd7";
 
 /** An Item's rate: how many an hour, whole from one up, and below that a decimal to 2
  *  significant figures ("0.4", "0.057"), down to "<0.001": never "0", since 2 Characters
@@ -579,7 +576,7 @@ export function lootPanel(answer: MapLootAnswer, kind: Kind | null, mapName: str
     name: item.name,
     rate: itemRate(item.perHour),
     icon: itemIcon(item.id),
-    href: `https://maplestory.market/items/${item.id}?ref=${MARKET_REF}`,
+    href: `/api/market-page/${item.id}`,
   }));
   return { figure: rate(figures.mesosPerHour), perHour: figures.mesosPerHour, tier: mesoTier(Number(figures.mesosPerHour.toPrecision(3))), waiting: false, line: null, items };
 }

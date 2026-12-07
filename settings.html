@@ -42,12 +42,16 @@
           </div>
           <div class="settings-head">
             <h3 class="settings-heading">Market Prices</h3>
-            <p class="settings-intro" id="market-intro">Shows the Going rate and Cheapest now from maplestory.market on each Item Card, and lets the Deal Finder compare shop prices with them. Minerva asks owlofminerva.app for the prices of the items you look at, and only sends their item numbers. Turn this off and it stops asking.</p>
+            <p class="settings-intro" id="market-intro">Shows the Going rate from Cozy Markets on each Item Card, and lets the Deal Finder compare shop prices with it. Each world has its own prices, so pick the one you play on. Minerva asks owlofminerva.app for the prices of the items you look at. It sends only their item numbers and your world. Turn this off and it stops asking.</p>
           </div>
           <label class="grind-switch" aria-describedby="market-intro">
-            <span class="action">Prices from maplestory.market</span>
+            <span class="action">Prices from Cozy Markets</span>
             <input type="checkbox" id="market-prices-on" data-focus="market-prices" />
           </label>
+          <fieldset class="deal-lines" aria-describedby="market-intro">
+            <legend class="action">World</legend>
+            <div class="deal-line-choices" id="market-worlds"></div>
+          </fieldset>
           <div class="settings-head">
             <h3 class="settings-heading" id="deal-heading">Deal Finder</h3>
             <p class="settings-intro" id="deal-intro">A shop listing is a deal when its price is at least the Deal Margin below the Deal Line.</p>

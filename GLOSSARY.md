@@ -322,18 +322,23 @@ bullet (a crafted item's maker sits above it), then its picture and figures. It 
 and the Mob Card are Minerva's own.
 
 **Item Card**:
-Minerva's window of information and prices for an item picked from an Item Tooltip or Search: what a shop pays, Going
-rate, Cheapest now and the player's Market Lines.
+Minerva's window of information and prices for an item picked from an Item Tooltip or Search: what a shop pays, the
+Going rate and the player's Market Lines.
 _Avoid_: item tooltip (the game's), price check, popup
 
 **Market Line**:
 One named set of market prices the player keeps across items ("Your price", "Typical", "Lowest ask"). Every Item Card
 lists every line, with that item's price or "Not set"; a player starts with none.
 
-**Going rate** and **Cheapest now**:
-maplestory.market's two item prices: its established price (the 3-day average sale, or a fallback to the median asking
-price), and the cheapest listing for one. They are read-only figures on the Item Card, separate from Market Lines.
-_Avoid_: column, field, price type
+**Going rate**:
+Cozy Markets' usual price for an item in the player's World: the middle of what it sold for, or of what it was listed
+for, lately. A read-only figure on the Item Card, separate from Market Lines.
+_Avoid_: usual price (Cozy Markets' own name for it), column, field, price type
+
+**World**:
+The game world the player plays on (Windia or Zenith), each with its own Free Market and so its own Going rate. Picked in
+the Settings window.
+_Avoid_: server, realm
 
 **Market Import**:
 A file of prices from the player's own tool for their Market Lines. It adds lines and newer prices to existing lines,
@@ -351,8 +356,8 @@ listings a few times a second and puts a Deal Badge beside each. Off at every la
 _Avoid_: scanner, price check
 
 **Deal Line**:
-What the Deal Finder compares listings with: the Going rate, Cheapest now or one of the player's Market Lines, chosen in
-the Settings window. The Going rate until they choose (with it off, their first line).
+What the Deal Finder compares listings with: the Going rate or one of the player's Market Lines, chosen in the Settings
+window. The Going rate until they choose (with it off, their first line).
 _Avoid_: target price, reference price
 
 **Deal Margin**:
