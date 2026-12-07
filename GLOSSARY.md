@@ -336,8 +336,8 @@ for, lately. A read-only figure on the Item Card, separate from Market Lines.
 _Avoid_: usual price (Cozy Markets' own name for it), column, field, price type
 
 **World**:
-The game world the player plays on (Windia or Zenith), each with its own Free Market and so its own Going rate. Picked in
-the Settings window.
+The game world the player plays on (Windia or Zenith), each with its own Free Market and so its own Going rate. Picked
+in the Settings window.
 _Avoid_: server, realm
 
 **Market Import**:
