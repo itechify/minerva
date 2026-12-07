@@ -23,14 +23,15 @@ export async function readOverview(env: Env, now = Date.now()): Promise<Answer> 
   )
     .bind(day, week)
     .first<Record<string, number | null>>();
-  const pulls = await env.DB.prepare("SELECT source, pulled_at, tried_at FROM market_pulls").all<{
+  const pulls = await env.DB.prepare("SELECT source, pulled_at, tried_at, next_at FROM market_pulls").all<{
     source: string;
     pulled_at: number | null;
     tried_at: number;
+    next_at: number | null;
   }>();
   const pull = (source: string) => {
     const p = pulls.results.find((r) => r.source === source);
-    return p === undefined ? null : { pulledAt: p.pulled_at, triedAt: p.tried_at };
+    return p === undefined ? null : { pulledAt: p.pulled_at, triedAt: p.tried_at, nextAt: p.next_at };
   };
   const c = counts!;
   return {
@@ -46,7 +47,7 @@ export async function readOverview(env: Env, now = Date.now()): Promise<Answer> 
       newBests: { day: c.bests_day, week: c.bests_week },
       topsTaken: { day: c.tops_day, week: c.tops_week },
       portraits: { on: Boolean(env.CLASSICRANK_KEY), checkedAt: c.portraits_at },
-      market: { on: Boolean(env.MM_API_KEY), prices: pull("prices"), listed: pull("listed") },
+      market: { on: Boolean(env.COZY_API_KEY), windia: pull("cozy:windia"), zenith: pull("cozy:zenith") },
     },
   };
 }

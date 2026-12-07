@@ -12,8 +12,8 @@ export default {
     shop: { status: "sells", mesos: 50 },
     marketRows: {
       goingRate: { status: "noPrice" },
-      cheapest: { status: "noneListed" },
       anyRoll: false,
+      world: "windia",
     },
     market: [
       { id: "line-1", name: "Lowest ask", price: { mesos: 1_200_000, setAtUnixMs: 1_792_900_000_000 } },
@@ -21,6 +21,6 @@ export default {
     ],
     marketEdit: { field: "price", line: "line-2", notAPrice: "1.2 mil" },
     savedCopyFromUnixMs: null,
-    credit: "Data: OSMS Data Explorer · Pages: NiaMeowDB, maplestory.market",
+    credit: "Data: OSMS Data Explorer · Pages: NiaMeowDB, Cozy Markets",
   },
 } satisfies CardView;

@@ -34,9 +34,9 @@ export const page = (window: Window, more: Partial<SettingsPage> = {}) =>
     windowOpacityPercent: 100,
     checksOn: true,
     marketPrices: true,
+    marketWorld: "windia",
     dealLines: [
-      { id: "goingRate", name: "Going rate", chosen: true },
-      { id: "cheapest", name: "Cheapest now", chosen: false },
+      { id: "cozy.markets:going-rate", name: "Going rate", chosen: true },
       { id: "line-1", name: "Lowest ask", chosen: false },
     ],
     gameData: { fetchedAtUnixMs: 1_792_990_000_000, refresh: null },

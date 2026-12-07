@@ -13,7 +13,7 @@ use crate::bests_window::PERSONAL_BESTS;
 use crate::gamewin;
 use crate::grind_tracker::GRIND_TRACKER;
 use crate::panel_window::{Heights, PanelWindow, Shows, WindowSpec};
-use minerva_core::{Action, DealLineChoice, GameData, Hotkeys, KeyPress, Minerva, PanelState, SettingsWindow};
+use minerva_core::{Action, DealLineChoice, GameData, Hotkeys, KeyPress, Minerva, PanelState, SettingsWindow, World};
 use serde::Serialize;
 use std::sync::mpsc::Sender;
 use tauri::{AppHandle, Manager, State, WindowEvent};
@@ -52,8 +52,10 @@ struct SettingsPage<'a> {
     grind_tracker_on: bool,
     /// "Check for updates".
     checks_on: bool,
-    /// "Prices from maplestory.market".
+    /// "Prices from Cozy Markets".
     market_prices: bool,
+    /// World: whose Free Market the prices are from.
+    market_world: World,
     /// The Opacity slider: how solid the panel and the Grind Tracker are drawn, in percent.
     window_opacity_percent: u32,
     /// What the Deal Line may be, the chosen one marked.
@@ -75,6 +77,7 @@ pub fn sync(window: &mut PanelWindow, state: &PanelState) {
         grind_tracker_on: state.grind_tracker.on,
         checks_on: state.updates.checks_on,
         market_prices: state.deal_finder.market_prices,
+        market_world: state.deal_finder.market_world,
         window_opacity_percent: state.window_opacity_percent,
         deal_lines: &state.deal_finder.choices,
         game_data: &state.game_data,
@@ -100,7 +103,7 @@ pub fn watch_focus(app: &AppHandle, commands: Sender<Command>) {
 
 /// A key the player pressed on the Settings window.
 /// The player chose this as the Deal Line, which the Deal Finder compares listings with: a
-/// Market Line's ID, or one of maplestory.market's figures'.
+/// Market Line's ID, or Cozy Markets' Going rate's.
 #[tauri::command]
 pub fn choose_deal_line(line: String, commands: State<'_, Sender<Command>>) {
     let _ = commands.send(Command::ChooseDealLine(line));

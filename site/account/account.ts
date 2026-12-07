@@ -117,10 +117,12 @@ export interface AccountDetail {
   blocked: BlockReaching | null;
 }
 
-/** When one of maplestory.market's tables was last pulled, and last asked for. */
+/** When a world's file from Cozy Markets was made (as last pulled), last asked for, and when
+ *  its next is due. */
 export interface Pull {
   pulledAt: number | null;
   triedAt: number;
+  nextAt: number | null;
 }
 
 /** GET /api/admin/overview's answer. */
@@ -135,7 +137,7 @@ export interface Overview {
   newBests: { day: number; week: number };
   topsTaken: { day: number; week: number };
   portraits: { on: boolean; checkedAt: number | null };
-  market: { on: boolean; prices: Pull | null; listed: Pull | null };
+  market: { on: boolean; windia: Pull | null; zenith: Pull | null };
 }
 
 /** An Account GET /api/admin/accounts finds. */
@@ -257,7 +259,7 @@ export function failureText(status: number, error: string | null): string | null
   if (status === 404) return "That's gone already. The page shows what's there now.";
   switch (error) {
     case "market-off":
-      return "Off: the Worker has no maplestory.market key.";
+      return "Off: the Worker has no Cozy Markets key.";
     case "blocked":
       return "A Block reaches it already.";
     case "no-linked-key":
@@ -355,16 +357,16 @@ export function portraitsLine(o: Overview): string {
   return o.portraits.checkedAt === null ? "Never asked ClassicRank yet." : `Last asked ClassicRank ${momentText(o.portraits.checkedAt)}.`;
 }
 
-/** When each of maplestory.market's tables was last pulled, a line each: off without its key. */
+/** When each world's file from Cozy Markets was made, a line each: off without its key. */
 export function marketLines(o: Overview): string[] {
-  if (!o.market.on) return ["Off: the Worker has no maplestory.market key."];
-  const table = (label: string, pull: Pull | null) =>
+  if (!o.market.on) return ["Off: the Worker has no Cozy Markets key."];
+  const file = (label: string, pull: Pull | null) =>
     pull === null
       ? `${label}: never asked for.`
       : pull.pulledAt === null
         ? `${label}: never pulled. Last asked for ${momentText(pull.triedAt)}.`
-        : `${label}: pulled ${momentText(pull.pulledAt)}.${pull.triedAt > pull.pulledAt ? ` Last asked for ${momentText(pull.triedAt)}.` : ""}`;
-  return [table("Going rates", o.market.prices), table("Listings", o.market.listed)];
+        : `${label}: prices from ${momentText(pull.pulledAt)}.${pull.triedAt > pull.pulledAt ? ` Last asked for ${momentText(pull.triedAt)}.` : ""}`;
+  return [file("Windia", o.market.windia), file("Zenith", o.market.zenith)];
 }
 
 /** An Account the admin page found: its username, and how many PCs it linked. */

@@ -15,23 +15,22 @@ type MarketPrice = { mesos: number; setAtUnixMs?: number };
  * price on it, and whether it is the Deal Line the Deal Finder compares listings with. */
 type MarketLine = { id: string; name: string; price: MarketPrice | null };
 
-/** Mirror of `minerva_core::GoingRate`, `Sales`, `Asking` and `Listed`. */
-type GoingRate = { mesos: number; basis: "sold" | "listed"; samples: number };
-type Sales = { sales: number; today: number };
-type Asking = { low: number; high: number; listings: number };
-type Listed = { cheapest: number; listings: number };
+/** Mirror of `minerva_core::GoingRate`: Cozy Markets' usual price, the middle of what the
+ * item sold for (or is listed for) over `window`, and its listings and sales this week. */
+type GoingRate = { mesos: number; basis: "sold" | "listed"; window: "day" | "threeDays" | "week"; listings: number; sales: number };
 
-/** Mirror of `minerva_core::SourceRow`: what one of maplestory.market's rows says. */
+/** Mirror of `minerva_core::World`. */
+type World = "windia" | "zenith";
+
+/** Mirror of `minerva_core::SourceRow`: what the Going rate's row says. */
 type SourceRow =
   | { status: "loading" }
   | { status: "notAvailable" }
-  | { status: "noneListed" }
   | { status: "noPrice" }
-  | { status: "goingRate"; goingRate: GoingRate; sales: Sales | null; asking: Asking | null; asOfUnixMs: number }
-  | { status: "cheapest"; listed: Listed; asOfUnixMs: number };
+  | { status: "goingRate"; goingRate: GoingRate; asOfUnixMs: number };
 
 /** Mirror of `minerva_core::MarketRows`. */
-type MarketRows = { goingRate: SourceRow; cheapest: SourceRow; anyRoll: boolean };
+type MarketRows = { goingRate: SourceRow; anyRoll: boolean; world: World };
 
 /** Mirror of `minerva_core::NameProblem`. */
 type NameProblem = { kind: "empty" } | { kind: "taken"; name: string };
@@ -49,7 +48,7 @@ type ItemCard = {
   /** Where its picture loads from, once it's in. */
   icon: string | null;
   shop: ShopPrice;
-  /** maplestory.market's rows; `null` while the player has them off. */
+  /** Cozy Markets' row; `null` while the player has it off. */
   marketRows: MarketRows | null;
   market: MarketLine[];
   marketEdit: MarketEdit | null;
@@ -127,8 +126,8 @@ function iconButton(path: string, label: string, onClick: () => void): HTMLButto
   return button;
 }
 
-/** What opens the item's page on maplestory.market, where its listings and prices are. */
-const MARKET_LOOK_UP = "Look it up on maplestory.market";
+/** What opens the item's page on Cozy Markets, where its prices and their history are. */
+const MARKET_LOOK_UP = "Look it up on Cozy Markets";
 const openMarket = () => invoke("item_card_open_market");
 const marketButton = () => iconButton("M9 3h4v4M13 3L7.5 8.5M11.5 9.5V13h-8.5V4.5H6.5", MARKET_LOOK_UP, openMarket);
 
@@ -209,48 +208,46 @@ function lineRow(line: MarketLine): HTMLElement {
 
 const plural = (n: number, one: string, many = `${one}s`) => `${whole(n)} ${n === 1 ? one : many}`;
 
-/** One of maplestory.market's rows: its name, and its figure right-aligned as a line's price
- * is, or why there is none; what is behind it in its tooltip. Not a link: it can't be changed. */
-function sourceRow(name: string, row: SourceRow, anyRoll: boolean): HTMLElement {
-  const roll = anyRoll ? " Covers every copy, whatever its stats." : "";
-  const asOf = (unixMs: number) => ` As of ${momentText(unixMs)}.`;
+/** The worlds' names, as the Settings window has them. */
+const WORLD_NAMES: Record<World, string> = { windia: "Windia", zenith: "Zenith" };
+
+/** How far back the Going rate looks, in words. */
+const WINDOWS: Record<GoingRate["window"], string> = { day: "day", threeDays: "3 days", week: "week" };
+
+/** The Going rate's row: its name, and its figure right-aligned as a line's price is, or why
+ * there is none; what is behind it in its tooltip. Not a link: it can't be changed. */
+function sourceRow(name: string, row: SourceRow, anyRoll: boolean, world: World): HTMLElement {
+  const roll = anyRoll ? " It covers every copy, whatever its stats." : "";
   let value: string;
   let about: string;
   switch (row.status) {
     case "loading":
-      [value, about] = ["…", "Asking maplestory.market for prices."];
+      [value, about] = ["…", "Asking Cozy Markets for prices."];
       break;
     case "notAvailable":
-      [value, about] = ["Not available", "Couldn't get prices from maplestory.market. Minerva asks again in a minute."];
-      break;
-    case "noneListed":
-      value = "None listed";
-      about = name === "Going rate" ? "Nothing listed or sold on maplestory.market in 3 days." : "Nothing listed on maplestory.market now.";
+      [value, about] = ["Not available", "Couldn't get prices from Cozy Markets. Minerva asks again in a minute."];
       break;
     case "noPrice":
-      [value, about] = ["No price", "There are too few recent sales, and the asking prices are missing or too far apart."];
+      [value, about] = ["No price", "It hasn't been listed or sold enough lately."];
       break;
     case "goingRate": {
-      const { goingRate, sales, asking } = row;
+      const { goingRate } = row;
       value = mesos(goingRate.mesos);
+      const over = `over the last ${WINDOWS[goingRate.window]}`;
       const basis =
         goingRate.basis === "sold"
-          ? `Average sale price over 3 days, from ${plural(goingRate.samples, "sale")}${sales ? ` (${whole(sales.today)} in the last day)` : ""}.`
-          : `Median asking price over 3 days, from ${plural(goingRate.samples, "listing")}, because there were too few sales.`;
-      const range = asking ? ` Most listings ask ${whole(asking.low)}–${mesos(asking.high)}.` : "";
-      about = `${basis}${range}${roll}${asOf(row.asOfUnixMs)}`;
+          ? `The middle of what it sold for ${over}.`
+          : `The middle of what it was listed for ${over}.`;
+      const seen = ` This week: ${plural(goingRate.sales, "sale")} and ${plural(goingRate.listings, "listing")}.`;
+      about = `${basis}${seen}${roll} As of ${momentText(row.asOfUnixMs)}.`;
       break;
     }
-    case "cheapest":
-      value = mesos(row.listed.cheapest);
-      about = `The lowest price for one item across ${plural(row.listed.listings, "listing")}.${roll}${asOf(row.asOfUnixMs)}`;
-      break;
   }
   const line = document.createElement("div");
   line.className = "item-card-line source";
-  line.title = `${name} on maplestory.market: ${about}`;
+  line.title = `${name} in ${WORLD_NAMES[world]}, from Cozy Markets: ${about}`;
   const shown = span("value", value);
-  shown.classList.toggle("quiet", row.status !== "goingRate" && row.status !== "cheapest");
+  shown.classList.toggle("quiet", row.status !== "goingRate");
   line.append(span("name", name), shown);
   return line;
 }
@@ -333,8 +330,8 @@ function removeQuestion(line: MarketLine, prices: number): HTMLElement {
 }
 
 /** The Market Lines under a rule: the heading, with the buttons that add a line and look
- * the item up on maplestory.market, then each line, or what the market section has open in
- * its place, and at the foot the look-up again, in words. */
+ * the item up on Cozy Markets, then the Going rate and each line, or what the market section
+ * has open in its place, and at the foot the look-up again, in words. */
 function marketSection(card: ItemCard): HTMLElement {
   const section = document.createElement("div");
   section.className = "item-card-market";
@@ -346,10 +343,8 @@ function marketSection(card: ItemCard): HTMLElement {
   head.append(span("label", "Market"), add, marketButton());
   section.append(head);
   if (card.marketRows) {
-    section.append(
-      sourceRow("Going rate", card.marketRows.goingRate, card.marketRows.anyRoll),
-      sourceRow("Cheapest now", card.marketRows.cheapest, card.marketRows.anyRoll),
-    );
+    const { goingRate, anyRoll, world } = card.marketRows;
+    section.append(sourceRow("Going rate", goingRate, anyRoll, world));
   }
   const edit = card.marketEdit;
   for (const line of card.market) {
@@ -360,9 +355,9 @@ function marketSection(card: ItemCard): HTMLElement {
   }
   if (edit?.field === "name" && edit.line === null) section.append(...nameField(null, edit.problem));
   // One link, the site's name in it blue: the credit for its prices while they show.
-  const foot = link(card.marketRows ? "Prices from " : "Look it up on ", "Open the item's page on maplestory.market", openMarket);
+  const foot = link(card.marketRows ? "Prices from " : "Look it up on ", "Open the item's page on Cozy Markets", openMarket);
   foot.classList.add("item-card-market-foot");
-  foot.append(span("site", "maplestory.market"));
+  foot.append(span("site", "Cozy Markets"));
   section.append(foot);
   return section;
 }

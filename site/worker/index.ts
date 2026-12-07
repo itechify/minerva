@@ -1,6 +1,6 @@
 // The minerva-site Worker: the site's build, and the API under /api/: the Map Leaderboards
 // (ADR 0015, where its routes and their answers are written down), a Character's page
-// (ADR 0027), Accounts (ADR 0023), maplestory.market's prices for the app (ADR 0030) and Map
+// (ADR 0027), Accounts (ADR 0023), Cozy Markets' prices for the app (ADR 0034) and Map
 // Loot (ADR 0033); and once a day, Characters' portraits from ClassicRank (ADR 0029) and each
 // map's Map Loot figures.
 import { readCharacterPage } from "./character-page";
@@ -22,7 +22,7 @@ import { block, readBlocks, unblock } from "./blocks";
 import { callback, start } from "./discord";
 import { type Answer, badRequest, json } from "./http";
 import { isMaintainerToken } from "./keys";
-import { pullNow, readMarket } from "./market";
+import { marketPage, pullNow, readOldMarket, readPrices } from "./market";
 import { withKind } from "./kinds";
 import { readLatest } from "./latest";
 import { readMapLoot, sendMapLoot, workOutMapLoot } from "./map-loot";
@@ -99,8 +99,12 @@ async function route(request: Request, url: URL, env: Env, ctx: ExecutionContext
   switch (true) {
     case path.length === 2 && path[0] === "characters" && method === "GET":
       return readCharacterPage(env, path[1]);
+    case path.length === 1 && path[0] === "prices" && method === "GET":
+      return readPrices(env, request, url);
+    case path.length === 2 && path[0] === "market-page" && method === "GET":
+      return marketPage(env, url, path[1]);
     case path.length === 1 && path[0] === "market" && method === "GET":
-      return readMarket(env, request, url);
+      return readOldMarket();
     case path.length === 3 && path[0] === "characters" && path[2] === "entries" && method === "GET":
       return pull(env, request, path[1]);
     case path.length === 3 && path[0] === "characters" && path[2] === "entries" && method === "PUT":

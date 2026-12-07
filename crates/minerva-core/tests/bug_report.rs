@@ -1191,17 +1191,17 @@ fn the_deal_finder_replays_through_the_same_states_with_the_runs_item_files() {
     assert!(timeline.contains("2 chosen as the Deal Line"), "{timeline}");
 }
 
-/// The Deal Finder against maplestory.market's Going rate (ADR 0030): the site's answer to the
-/// ask for the shop's items is written down, and replays to the same badges.
+/// The Deal Finder against Cozy Markets' Going rate (ADR 0034): the site's answer to the ask
+/// for the shop's items is written down, and replays to the same badges.
 #[test]
-fn maplestory_markets_figures_are_written_down_and_replay_to_the_same_badges() {
+fn cozy_markets_figures_are_written_down_and_replay_to_the_same_badges() {
     let mut shell = Shell::new(FakeSource::osms().with_items(items()));
     shell.minerva.set_deal_badges_size(Size { width: 160, height: 0 });
     shell.play(10 * S, CONSTRUCTION_SITE, grind);
     assert!(shell.minerva.on_hotkey("ctrl+shift+d").is_none());
     shell.minerva.on_player_shop_read(shop_capture(10_400), shop_reading(&[Some("Bronze Ore")], 10_400));
     let ask = shell.minerva.tick(10_500).market_asks[0].id;
-    let answer = r#"{"prices":{"pulledAt":1,"items":{"4010000":{"reference":{"unit_price":1500,"basis":"sold","samples":4},"sold":null,"seen":null}}},"listed":null}"#;
+    let answer = r#"{"world":"windia","updatedAt":1,"nextAt":2,"items":{"4010000":{"usual":1500,"basis":"sold","window":"day","listings":9,"sales":4}}}"#;
     shell.minerva.on_market_answer(ask, read_market_answer(200, answer));
     assert!(matches!(&shell.minerva.panel_state().deal_badges.as_ref().unwrap().badges[0].verdict, Verdict::Deal { line_mesos: 1500, .. }));
     shell.play(20 * S, CONSTRUCTION_SITE, grind);
@@ -1212,7 +1212,29 @@ fn maplestory_markets_figures_are_written_down_and_replay_to_the_same_badges() {
     assert_eq!(replay.divergence, None);
     let timeline = recording.timeline(0).join("
 ");
-    assert!(timeline.contains("maplestory.market's figures for ask 1: 1 items"), "{timeline}");
+    assert!(timeline.contains("Cozy Markets' figures for ask 1: 1 items"), "{timeline}");
+}
+
+/// A report from before Cozy Markets, with maplestory.market's figures in it (ADR 0030): it
+/// still reads, and its answer, which no ask of this core's was for, replays as only itself.
+#[test]
+fn a_report_with_maplestory_markets_figures_still_reads_and_replays() {
+    let mut shell = Shell::new(FakeSource::osms().with_items(items()));
+    shell.play(10 * S, CONSTRUCTION_SITE, grind);
+    let (_, mut recording) = shell.report();
+    // 0.19.0 wrote an answer so, here before the report's own line: its shape from then, with
+    // made-up figures.
+    let at = recording.lines.len() - 1;
+    let t = recording.lines[at].t;
+    let old = format!(
+        r#"{{"t":{t},"marketAnswer":{{"id":1,"answer":{{"answered":{{"pricesAtUnixMs":1,"listedAtUnixMs":null,"items":{{"04010000":{{"priced":{{"goingRate":{{"mesos":1500,"basis":"sold","samples":4}},"sales":null,"asking":null}},"listed":null}}}}}}}}}}}}"#
+    );
+    recording.lines.insert(at, serde_json::from_str(&old).expect("a 0.19.0 line reads"));
+
+    let replay = bug_report::replay_with(&recording, ReplayData { osms: Some(osms::game().files()), items: Some(items().files()) });
+
+    assert_eq!(replay.divergence, None);
+    assert!(recording.timeline(0).join("\n").contains("maplestory.market's figures for ask 1"), "{:?}", recording.timeline(0));
 }
 
 /// The pointer on a listing whose name the game cut short so that it could be either Pet

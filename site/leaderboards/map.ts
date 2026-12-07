@@ -152,7 +152,7 @@ function drawLoot() {
       icon.referrerPolicy = "no-referrer";
       const name = make("a", "", item.name);
       name.href = item.href;
-      name.title = `${item.name} on maplestory.market`;
+      name.title = `${item.name} on Cozy Markets`;
       row.append(icon, name, make("b", "", item.rate));
       return row;
     }),

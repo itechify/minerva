@@ -118,7 +118,7 @@
 }
 
 /* The Market Lines, under a rule: the heading, "Market" with the light buttons that add a
-   line and look the item up on maplestory.market at its right; then a row per line, its
+   line and look the item up on Cozy Markets at its right; then a row per line, its
    name at the left and the item's price on it right-aligned, as the figures above. Each is
    a link: the name opens its name field, the price (or "Not set") its price field. At the
    foot, the look-up again in words. */
@@ -152,8 +152,8 @@
   min-width: 0;
 }
 
-/* maplestory.market's rows, above the player's lines: set as theirs, but not links, since they
-   can't be changed; what is behind each figure is in its tooltip. */
+/* Cozy Markets' Going rate, above the player's lines: set as theirs, but not a link, since it
+   can't be changed; what is behind the figure is in its tooltip. */
 .item-card-line.source {
   cursor: default;
 }
@@ -285,7 +285,7 @@
 }
 
 /* The look-up at the market section's foot: set as a hint, one link, the site's name in
-   Portal Blue at rest so it reads as one (it will carry maplestory.market's credit). Under
+   Portal Blue at rest so it reads as one (it carries Cozy Markets' credit). Under
    the pointer it is all Portal Blue and underlined; pressed, all Frame Navy. */
 .item-card-market-foot {
   align-self: flex-start;

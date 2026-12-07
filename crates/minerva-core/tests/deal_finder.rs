@@ -16,7 +16,7 @@ mod common;
 use common::{FakeSource, GAME, SCREEN};
 use common::items::{ItemWorld, equip, etc, item_world, scroll, use_item};
 use minerva_core::{
-    Action, CHEAPEST_LINE, DealBadge, DealBadges, DealGrade, DealItem, GOING_RATE_LINE, MarketAnswer, MarketAsk, read_market_answer, Edge, Foreground, GameWindow, Hotkey, Hotkeys, ItemCardView, ListedPrice,
+    Action, DealBadge, DealBadges, DealGrade, DealItem, GOING_RATE_LINE, MarketAnswer, MarketAsk, read_market_answer, Edge, Foreground, GameWindow, Hotkey, Hotkeys, ItemCardView, ListedPrice,
     MarketPrice, Minerva, PanelControl, PanelSizes, PanelState, Request, SavedMarketLine, SavedMarketPrices, ScreenRect, ScrollTier, ShopHover, ShopList, ShopReading, ShopRow, Size, Verdict, ItemTooltip, ScreenPoint,
 };
 use std::task::Poll;
@@ -320,9 +320,9 @@ fn the_deal_line_is_chosen_in_the_settings_window_and_saved_with_the_market_pric
     let mut minerva = on();
     minerva.on_player_shop_reading(shop(vec![row(0, Some("Garnet"), Some((1, 999)))], 400));
     let offered = |chosen: &str| {
-        ["Going rate", "Cheapest now", "Your price", "Lowest ask"].map(|name| (name.to_string(), name == chosen)).to_vec()
+        ["Going rate", "Your price", "Lowest ask"].map(|name| (name.to_string(), name == chosen)).to_vec()
     };
-    assert_eq!(choices(minerva.panel_state()), offered("Your price"), "maplestory.market's figures, then the player's lines");
+    assert_eq!(choices(minerva.panel_state()), offered("Your price"), "Cozy Markets' Going rate, then the player's lines");
 
     let state = minerva.choose_deal_line("2");
     assert_eq!(choices(state), offered("Lowest ask"));
@@ -339,7 +339,7 @@ fn the_deal_line_is_chosen_in_the_settings_window_and_saved_with_the_market_pric
     minerva.edit_card_market_line("2");
     minerva.act(Action::AskRemoveCardMarketLine);
     let state = minerva.act(Action::RemoveCardMarketLine);
-    assert_eq!(choices(state), offered("Going rate")[..3].to_vec());
+    assert_eq!(choices(state), offered("Going rate")[..2].to_vec());
     assert_eq!((state.deal_finder.deal_line.as_deref(), state.deal_finder.from_market), (Some("Going rate"), true));
     assert_eq!(minerva.market_prices().deal_line, None);
 }
@@ -871,21 +871,17 @@ fn a_tier_read_stands_while_the_pointer_covers_the_picture() {
     assert_eq!(badge(state, 0), (false, Verdict::Unknown));
 }
 
-// Against maplestory.market's figures (ADR 0030): the site's Worker answers in its shape, made
-// up here; nothing real from maplestory.market is in the tests.
+// Against Cozy Markets' Going rate (ADR 0034): the site's Worker answers in its shape, made up
+// here; nothing real from Cozy Markets is in the tests.
 
-/// The made-up Worker's answer: a Going rate from sales for each of `rates`, and the cheapest
-/// listing for each of `cheapest`, by maplestory.market's number for the item.
-fn worker(rates: &[(&str, u64)], cheapest: &[(&str, u64)]) -> MarketAnswer {
+/// The made-up Worker's answer: a usual price from sales for each of `rates`, by the game's
+/// item ID as a number.
+fn worker(rates: &[(&str, u64)]) -> MarketAnswer {
     let rates: Vec<String> = rates
         .iter()
-        .map(|(id, mesos)| format!(r#""{id}":{{"reference":{{"unit_price":{mesos},"basis":"sold","samples":9,"scope":"item"}},"sold":null,"seen":null}}"#))
+        .map(|(id, mesos)| format!(r#""{id}":{{"usual":{mesos},"basis":"sold","window":"day","listings":20,"sales":9}}"#))
         .collect();
-    let cheapest: Vec<String> = cheapest.iter().map(|(id, mesos)| format!(r#""{id}":{{"min_unit_price":{mesos},"listings":4}}"#)).collect();
-    read_market_answer(
-        200,
-        &format!(r#"{{"prices":{{"pulledAt":1,"items":{{{}}}}},"listed":{{"pulledAt":1,"items":{{{}}}}}}}"#, rates.join(","), cheapest.join(",")),
-    )
+    read_market_answer(200, &format!(r#"{{"world":"windia","updatedAt":1,"nextAt":2,"items":{{{}}}}}"#, rates.join(",")))
 }
 
 /// A shop with a Garnet at 999, a Garnet Ore at 1,008 and a Bronze Ore at 177.
@@ -901,8 +897,8 @@ fn against_the_going_rate_a_shops_items_are_asked_of_the_site_in_one_ask_and_jud
     assert!(verdicts(&state).iter().all(|verdict| matches!(verdict, Verdict::NoPrice { .. })), "until the site answers");
 
     let asks = minerva.tick(500).market_asks.clone();
-    assert_eq!(asks.iter().map(MarketAsk::path).collect::<Vec<_>>(), ["api/market?ids=4021000,4020000,4010000"]);
-    let state = minerva.on_market_answer(asks[0].id, worker(&[("4021000", 1_470), ("4020000", 900)], &[])).clone();
+    assert_eq!(asks.iter().map(MarketAsk::path).collect::<Vec<_>>(), ["api/prices?world=windia&ids=4021000,4020000,4010000"]);
+    let state = minerva.on_market_answer(asks[0].id, worker(&[("4021000", 1_470), ("4020000", 900)])).clone();
 
     assert_eq!(
         verdicts(&state),
@@ -916,22 +912,16 @@ fn against_the_going_rate_a_shops_items_are_asked_of_the_site_in_one_ask_and_jud
 }
 
 #[test]
-fn against_cheapest_now_a_listing_is_judged_by_the_cheapest_listed() {
-    let mut minerva = on();
-    minerva.choose_deal_line(CHEAPEST_LINE);
-    minerva.on_player_shop_reading(three_listings());
+fn a_deal_line_saved_as_one_of_maplestory_markets_figures_is_the_going_rate() {
+    for saved in ["maplestory.market:going-rate", "maplestory.market:cheapest-now"] {
+        let mut minerva = on();
+        minerva.restore_market_prices(SavedMarketPrices { deal_line: Some(saved.into()), ..market() });
+        let state = minerva.on_player_shop_reading(three_listings()).clone();
 
-    let asks = minerva.tick(500).market_asks.clone();
-    let state = minerva.on_market_answer(asks[0].id, worker(&[], &[("4021000", 999), ("4020000", 1_120)])).clone();
-
-    assert_eq!(
-        verdicts(&state)[..2],
-        [
-            Verdict::NoDeal { item: item(GARNET, "Garnet"), listed: listed(1, 999), percent: 0, line_mesos: 999 },
-            Verdict::Deal { item: item(GARNET_ORE, "Garnet Ore"), listed: listed(1, 1_008), percent: -10, line_mesos: 1_120, grade: DealGrade::Good },
-        ]
-    );
-    assert_eq!(state.deal_finder.deal_line.as_deref(), Some("Cheapest now"));
+        assert_eq!((state.deal_finder.deal_line.as_deref(), state.deal_finder.from_market), (Some("Going rate"), true), "{saved}");
+        assert_eq!(choices(&state)[0], ("Going rate".to_string(), true), "{saved}");
+        assert_eq!(minerva.tick(500).market_asks.len(), 1, "{saved}: the shop asked for");
+    }
 }
 
 #[test]

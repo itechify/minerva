@@ -1,10 +1,10 @@
 //! The Item Card (ADR 0010): the player hovers an item in the game and presses the hotkey
 //! (Ctrl+Shift+I by default). The shell captures the game's client area and the pointer,
 //! the Item Tooltip reader reads the item's name, and the card shows at the pointer what
-//! the game's tooltip doesn't: what a shop pays for the item, and the market prices the
-//! player keeps for it on their Market Lines (ADR 0011), with links to its MeowDB page and
-//! to its page on maplestory.market, the market's listings and prices. The name is matched against OSMS's items on the player's
-//! machine: nothing is asked at the press.
+//! the game's tooltip doesn't: what a shop pays for the item, Cozy Markets' Going rate (ADR
+//! 0034), and the market prices the player keeps for it on their Market Lines (ADR 0011), with
+//! links to its MeowDB page and to its page on Cozy Markets. The name is matched against
+//! OSMS's items on the player's machine: nothing is asked at the press.
 //!
 //! The player can also find an item in Search: its card then shows beside the panel.
 //!
@@ -14,7 +14,7 @@
 use crate::grind_tracker::ClientOffset;
 use crate::item_lookup::{ItemLookup, OurWindow, item_name};
 use crate::item_tooltip::{ItemTooltip, ItemTooltipReading};
-use crate::maplestory_market::{MARKET_REF, MARKET_SITE, Market, MarketRows};
+use crate::cozy_markets::{Market, MarketRows};
 use crate::market_prices::{MarketPrice, MarketPrices};
 use crate::osms_items::{ItemFacts, ItemSet};
 use crate::panel::{GameWindow, ScreenPoint, ScreenRect, Size, in_view};
@@ -36,16 +36,8 @@ pub enum ShopPrice {
 }
 
 /// The Item Card's credit (ADR 0010): its data is OSMS Data Explorer's, its name opens
-/// NiaMeowDB's page and its market section the item's page on maplestory.market.
-pub const ITEM_CARD_CREDIT: &str = "Data: OSMS Data Explorer · Pages: NiaMeowDB, maplestory.market";
-
-/// The item's page on maplestory.market, the listings in the Free Market's stores and the
-/// prices they sell at: the market section's buttons open it in the player's browser. Its
-/// address takes the game's item ID as a number, without the leading zeros the game writes,
-/// and Minerva's link code, as maplestory.market's terms ask (ADR 0030).
-pub fn market_page(id: &str) -> String {
-    format!("{MARKET_SITE}/items/{}?ref={MARKET_REF}", id.trim_start_matches('0'))
-}
+/// NiaMeowDB's page and its market section the item's page on Cozy Markets (ADR 0034).
+pub const ITEM_CARD_CREDIT: &str = "Data: OSMS Data Explorer · Pages: NiaMeowDB, Cozy Markets";
 
 /// One of the card's Market Lines, with the price the player keeps on it for the item.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -101,8 +93,8 @@ pub struct ItemCard {
     /// in; `None` until then.
     pub icon: Option<String>,
     pub shop: ShopPrice,
-    /// maplestory.market's Going rate and Cheapest now for the item (ADR 0030), above the
-    /// player's lines; `None` while the player has them off.
+    /// Cozy Markets' Going rate for the item (ADR 0034), above the player's lines; `None`
+    /// while the player has it off.
     pub market_rows: Option<Box<MarketRows>>,
     /// Every Market Line, in the player's order, each with the item's price on it.
     pub market: Vec<MarketLine>,

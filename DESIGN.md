@@ -1267,7 +1267,7 @@ The site's shared window, composition and breakpoints are in Layout; reading rol
   written as the Grind Tracker writes a rate, beside the game's meso drop for it, the two centred on each other
   (site/art/mesos, pixel for pixel: a bronze coin under 10,000, a gold one under 50,000, bills under 200,000, a bag from
   there), which turns under the pointer as the game turns it; then "Items" in 13px Ink Steel over a Window Rule, and the
-  Items, most first, each its 24px OSMS icon, its name in 15px Ink (a link to its maplestory.market page, Portal Blue
+  Items, most first, each its 24px OSMS icon, its name in 15px Ink (a link to its Cozy Markets page, Portal Blue
   and underlined under the pointer) and its rate in bold tabular figures at the right, whole from 1 up and a decimal to
   2 significant figures below ("64", "0.4", "0.057"), scrolling inside the box under their head, which stays put (156px
   of them on a phone), and dropping in, the mesos first, as Layout's Loot drop says; "Updated daily based on player
@@ -1485,16 +1485,16 @@ under the last line, as it has no corner grips.
   known") is 12px regular Panel Ink Steel.
 - **Market:** under a Panel Rule, a heading row: "Market" in 12px bold Panel Ink Steel at the left, and at its right two
   light 19px icon buttons, 5px apart: a + that adds a Market Line ("Add a market line to every card"), and an arrow out
-  of a box that opens the item's page on maplestory.market. Under it, 2px down,
-  maplestory.market's two rows while they're on, "Going rate" and "Cheapest now", then a row per Market Line, all 1px
-  apart and set as the figures above. maplestory.market's rows are text, not links: the figure in 13px bold ("120
+  of a box that opens the item's page on Cozy Markets. Under it, 2px down,
+  the Going rate's row while it's on, then a row per Market Line, all 1px
+  apart and set as the figures above. The Going rate's row is text, not a link: the figure in 13px bold ("120
   mesos"), or why there's none in 12px regular Panel Ink Steel, and
   what is behind it in the row's tooltip. A line's row: its name at the left in Panel Ink Steel, cut short first, and
   the item's price on it right-aligned in 13px bold, or "Not set" in 12px regular Panel Ink Steel.
   Both are links, as the item's name is: the name opens its name field ("Rename or remove “Typical”"), the price its
-  price field, with the day it was set in its tooltip. At the section's foot, 2px down, "Prices from maplestory.market"
-  while its rows show (its credit), otherwise "Look it up on maplestory.market", in 11px/14px at the left, one link:
-  Panel Ink Steel with "maplestory.market" in Portal Blue at rest, so it reads as a link among the card's quiet ones;
+  price field, with the day it was set in its tooltip. At the section's foot, 2px down, "Prices from Cozy Markets"
+  while the Going rate shows (its credit), otherwise "Look it up on Cozy Markets", in 11px/14px at the left, one link:
+  Panel Ink Steel with "Cozy Markets" in Portal Blue at rest, so it reads as a link among the card's quiet ones;
   all Portal Blue and underlined under the pointer, all Frame Navy pressed; opening the same page: the look-up in words,
   under every line, there with no lines too.
 - **Price field:** the price's place taken by the app's text input, set smaller to sit in the row (padding 2px 6px,
@@ -1570,7 +1570,7 @@ or opened any other way, it shows at once.
 The panel's own line for it, while it is on, sits under the title panel's notes in the arrival's inset box: the
 detective owl (the app's owl peering through a magnifying glass, at its own 32 pixels), "Deal Finder" in bold with its
 state in regular, "Comparing with Typical", or "Comparing with
-maplestory.market's Going rate" (and its Deal Margin) under it in 12px Panel Ink Steel, and a Turn off text button.
+Cozy Markets' Going rate" (and its Deal Margin) under it in 12px Panel Ink Steel, and a Turn off text button.
 While it is on, the collapsed icon's owl is the detective owl at its own 42 pixels.
 
 ### Navigation
@@ -1667,9 +1667,10 @@ player guidance in the FAQ's Setup & hotkeys answers.
   between, and the figure in bold Panel Ink, right-aligned in 4ch so the slider holds still. Each step applies as the
   slider moves, so the panel and the Grind Tracker beside it show the change live.
 - **Market Prices and the Deal Line:** under Opacity, "Market Prices" over one line on what it does and sends, and a
-  switch row as the Grind Tracker's: "Prices from maplestory.market". Then the Deal Finder's heading and line, and in an
+  switch row as the Grind Tracker's: "Prices from Cozy Markets". Under it, a "World" box set as the Deal Line's below,
+  with a radio for Windia and one for Zenith. Then the Deal Finder's heading and line, and in an
   inset box as the switches', "Deal Line" in 13px Panel Ink Steel over a radio per choice, 19px rows of 13px Panel Ink
-  with an Edit Blue radio: the Going rate and Cheapest now while they're on, then the player's lines. A click chooses at
+  with an Edit Blue radio: the Going rate while it's on, then the player's lines. A click chooses at
   once, without taking the keyboard. The Deal Margin's box under it.
 - **Grind Tracker:** heading over a one-line explanation, then a switch row in the Deal Margin's inset box:
   13px Panel Ink Steel label and Edit Blue checkbox at the right.

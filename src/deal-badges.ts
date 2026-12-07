@@ -31,7 +31,7 @@ const GRADE_WORDS: Record<DealGrade, string> = { good: "a good deal", great: "a 
 const ROOMY_BAND = 44;
 
 /** What the shell sends: the badges (none while the window draws nothing), and the Deal
- * Line's name for their words, and whether it is one of maplestory.market's figures. */
+ * Line's name for their words, and whether it is Cozy Markets' Going rate. */
 export type BadgesView = { badges: DealBadge[]; dealLine: string | null; fromMarket: boolean };
 
 const list = byId("badges");
@@ -156,7 +156,7 @@ function render(view: BadgesView) {
   const key = JSON.stringify([view, window.devicePixelRatio]);
   if (key === shown) return;
   shown = key;
-  const line = view.dealLine === null ? "the Deal Line" : view.fromMarket ? `maplestory.market's ${view.dealLine}` : view.dealLine;
+  const line = view.dealLine === null ? "the Deal Line" : view.fromMarket ? `Cozy Markets' ${view.dealLine}` : view.dealLine;
   list.replaceChildren(...view.badges.map((badge) => badgeItem(badge, line, view.fromMarket)));
 }
 

@@ -13,10 +13,11 @@ export const WRITES = 30;
 /** Reports one reporter (by IP address) may make in the window. */
 export const REPORTS = 10;
 
-/** Items one IP address may ask maplestory.market's prices of in the window (ADR 0030): 200
- *  a minute, so a player reading shop after shop never comes near it, and nobody copies the
- *  whole table through it. */
-export const MARKET_ITEMS = 2_000;
+/** Items one IP address may ask Cozy Markets' prices of in the window (ADR 0034): 60 a
+ *  minute. The app keeps each item's price until Cozy Markets' next file, so a player reading
+ *  shop after shop never comes near it, and copying a world's whole file through it would take
+ *  half an hour, which Cozy Markets' rules ask nobody be let do. */
+export const MARKET_ITEMS = 600;
 
 /** Count a request in `bucket` as `weight`, and refuse it if it would take the bucket past
  *  `most` in the window. A refused request isn't counted. */

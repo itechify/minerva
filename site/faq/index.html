@@ -182,9 +182,9 @@
                     </dd>
                     <dt>Market prices</dt>
                     <dd>
-                      The Going rate and Cheapest now for each item whose card you open, and for the Player Shop listings
-                      the Deal Finder compares. Minerva gets them from maplestory.market through owlofminerva.app.
-                      <a href="#market-sent">See what it sends for them</a>.
+                      The Going rate for each item whose card you open, and for the Player Shop listings the Deal Finder
+                      compares. Minerva gets it from Cozy Markets through owlofminerva.app.
+                      <a href="#market-sent">See what it sends for it</a>.
                     </dd>
                   </dl>
                   <p>
@@ -193,8 +193,8 @@
                     week at most.
                   </p>
                   <p>
-                    With each request, Minerva sends the version you have, and the item numbers when it asks for
-                    prices. It also sends the bests of each
+                    With each request, Minerva sends the version you have, and the item numbers and your world when it
+                    asks for prices. It also sends the bests of each
                     character you share on the <a href="#leaderboard-appear">Map Leaderboards</a> (new characters are
                     shared by default): their name, job, level, EXP per hour and dates, along with your Leaderboard Key.
                     The site keeps the key only as a hash. For each map a shared character spends 10 minutes or more
@@ -1404,27 +1404,30 @@
                 <details class="qa" id="market-prices">
                   <summary>Where do the market prices come from?</summary>
                   <p>
-                    <b>Going rate</b> and <b>Cheapest now</b> come from
-                    <a href="https://maplestory.market">maplestory.market</a>, which scans the Free Market's stores about
-                    once an hour. The Going rate is what the item sold for on average over 3 days. If there were too few
-                    sales, it's the middle of the item's listed prices instead. Cheapest now is the cheapest listing for
-                    one. Hover either price to see what it's based on and when it was seen. For equipment, both cover
-                    every copy, whatever its stats. The button by Market, or "Prices from maplestory.market" under the
-                    lines, opens the item's page on maplestory.market.
+                    The <b>Going rate</b> comes from <a href="https://cozy.markets">Cozy Markets</a>, which reads players'
+                    shops in the Free Market and works out its prices again every 6 hours. It's the middle of what the
+                    item sold for, or of what it was listed for, over the last day, 3 days or week. Hover the price to see
+                    which, and when it was worked out. For equipment, it covers every copy, whatever its stats.
                   </p>
                   <p>
-                    Any lines below them are your own <a href="#market-lines">market lines</a>, with prices you keep.
+                    Each world has its own Free Market, so its own prices. Minerva shows Windia's unless you pick Zenith
+                    under Market Prices in Settings (the gear at the top of the panel). The button by Market, or "Prices
+                    from Cozy Markets" under the lines, opens the item's page on Cozy Markets.
+                  </p>
+                  <p>
+                    Any lines below it are your own <a href="#market-lines">market lines</a>, with prices you keep.
                   </p>
                 </details>
                 <details class="qa" id="market-sent">
                   <summary>What does Minerva send to get the prices?</summary>
                   <p>
-                    Item numbers, to owlofminerva.app, which asks maplestory.market for their prices. Minerva sends the
-                    item number of each card you open, and of the listings in a Player Shop while the Deal Finder compares
-                    them with maplestory.market's prices. It sends nothing else, and keeps the prices only while it runs.
+                    Item numbers and your world, to owlofminerva.app, which asks Cozy Markets for their prices. Minerva
+                    sends the item number of each card you open, and of the listings in a Player Shop while the Deal
+                    Finder compares them with the Going rate. It sends nothing else, and keeps the prices only while it
+                    runs.
                   </p>
                   <p>
-                    To turn this off, untick <b>Prices from maplestory.market</b> in Settings (the gear at the top of the
+                    To turn this off, untick <b>Prices from Cozy Markets</b> in Settings (the gear at the top of the
                     panel). Minerva then asks for no prices, and the cards show only your own lines.
                   </p>
                 </details>
@@ -1440,7 +1443,7 @@
                   <summary>Can I keep more than one price for each item?</summary>
                   <p>
                     Yes. Click the <b>+</b> by Market and name a new line, such as the price you mean to sell at. From then
-                    on, every card lists it under maplestory.market's prices, with its own price for each item. Click a
+                    on, every card lists it under the Going rate, with its own price for each item. Click a
                     line's name to rename it, or to remove it with the bin beside it. The card asks first, and says how
                     many items' prices go with it.
                   </p>
@@ -1527,8 +1530,8 @@
                 <details class="qa" id="deal-line">
                   <summary>What does the Deal Finder compare prices with?</summary>
                   <p>
-                    The <b>Deal Line</b>. That's maplestory.market's <a href="#market-prices">Going rate</a>, unless you
-                    pick Cheapest now or one of your <a href="#market-lines">market lines</a> instead. You'll find the
+                    The <b>Deal Line</b>. That's the <a href="#market-prices">Going rate</a> from Cozy Markets, unless you
+                    pick one of your <a href="#market-lines">market lines</a> instead. You'll find the
                     choice under Deal Finder in Settings, the gear at the top of the panel.
                   </p>
                   <p>
@@ -1549,7 +1552,7 @@
                     deals down the column. Click any badge to open the item's card.
                   </p>
                   <p>
-                    <b>no price</b> means the Deal Line has no price for the item. Either maplestory.market has none, or
+                    <b>no price</b> means the Deal Line has no price for the item. Either Cozy Markets has none, or
                     the line is one of yours and you can click the badge to set one. <b>?</b> means Minerva couldn't read
                     the listing for sure and won't guess, for example when the shop cut a name short and it could be
                     several items.

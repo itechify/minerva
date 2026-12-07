@@ -1,6 +1,6 @@
 import type { CardView } from "../../../src/item-card";
 
-/** A card with maplestory.market's prices off and no lines yet. */
+/** A card with Cozy Markets' prices off and no lines yet. */
 export default {
   shown: true,
   card: {
@@ -14,6 +14,6 @@ export default {
     market: [],
     marketEdit: null,
     savedCopyFromUnixMs: null,
-    credit: "Data: OSMS Data Explorer · Pages: NiaMeowDB, maplestory.market",
+    credit: "Data: OSMS Data Explorer · Pages: NiaMeowDB, Cozy Markets",
   },
 } satisfies CardView;
