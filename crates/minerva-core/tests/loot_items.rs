@@ -133,6 +133,29 @@ fn a_name_cut_short_that_starts_one_items_name_is_that_item() {
 }
 
 #[test]
+fn a_long_name_whose_dots_read_as_one_mark_or_none_is_still_the_item_it_starts() {
+    let mut minerva = started(world());
+
+    // Where the game scales its UI the "..." blurs: the line reads as a whole name, not one cut short.
+    picked_up(&mut minerva, 11 * S, vec![item("Arrows for Cros.", 21, "Use")]);
+    let state = picked_up(&mut minerva, 12 * S, vec![item("Arrows for Cros", 4, "Use")]);
+
+    assert_eq!(state.exp_tracking.loot.items, vec![tally("Arrows for Crossbow", 25)]);
+}
+
+#[test]
+fn a_whole_name_that_starts_several_items_names_or_is_short_is_not_taken_for_one_cut_short() {
+    let mut minerva = started(world());
+
+    // Starts the Orb's name and the Orc's: never a guess between them.
+    picked_up(&mut minerva, 11 * S, vec![item("Red Slime Or", 1, "Etc")]);
+    // Too short to be a name the game cut.
+    let state = picked_up(&mut minerva, 12 * S, vec![item("Arrows fo", 1, "Use")]);
+
+    assert_eq!(state.exp_tracking.loot.items, vec![]);
+}
+
+#[test]
 fn a_name_cut_short_that_starts_several_items_names_is_tallied_as_the_game_shows_it() {
     let mut minerva = started(world());
 

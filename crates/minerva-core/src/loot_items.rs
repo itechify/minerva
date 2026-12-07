@@ -5,7 +5,9 @@
 //! Never a guess, never a drop. A name that is an Item's, or close enough to one, is tallied
 //! as OSMS spells it. A name the game cut short (`Arrows for Cros...`) is matched by what it
 //! starts with, its tab narrowing the choice; if it still starts more than one Item's name it
-//! is tallied as the game shows it. A name that matches no Item (a misread, or an Item newer
+//! is tallied as the game shows it. A long name whose "..." read as one mark or none (it
+//! blurs where the game scales its UI) is its Item too, when it places nowhere whole and starts one Item's name
+//! alone. A name that matches no Item (a misread, or an Item newer
 //! than OSMS's files) is never tallied: Loot holds only real Items (#223). A name the whole set can't place
 //! is matched within its tab by the recogniser's usual slips on this font ([`crate::pickup_slips`]),
 //! so a single Item's count may now and then be a little high, the total never.
@@ -45,6 +47,7 @@ pub(crate) fn name(items: Option<&ItemSet>, name: &str, cut_short: bool, tab: &s
     };
     let shown = if cut_short { format!("{}...", name.trim_end()) } else { name.trim().to_string() };
     let Some(items) = items else { return Named::Unmatched(shown) };
+    let tab_name = tab;
     if !cut_short {
         let tab = InventoryTab::named_like(tab);
         if let Some(item) = in_its_tab(items, name, tab) {
@@ -52,11 +55,28 @@ pub(crate) fn name(items: Option<&ItemSet>, name: &str, cut_short: bool, tab: &s
         }
         // A name the whole set can't place may still be the one of its tab's names it is clearly
         // closest to, never one of two.
-        return match tab.and_then(|tab| items.named_in_tab(name, tab)) {
-            Some(name) => Named::Item(name.to_string()),
-            None => Named::Unmatched(shown),
-        };
+        if let Some(name) = tab.and_then(|tab| items.named_in_tab(name, tab)) {
+            return Named::Item(name.to_string());
+        }
+        // At a UI Size the game scales, its "..." blurs to one mark or none: a long name that
+        // places nowhere whole may still be one cut short, if it clearly starts one Item's name.
+        let bare = name.trim_end().trim_end_matches(['.', ':', ',', ';', '…']).trim_end();
+        if crate::item_lookup::item_key(bare).len() >= LOST_DOTS_SHORTEST
+            && let Named::Item(item) = by_start(items, bare, tab_name, format!("{bare}..."))
+        {
+            return Named::Item(item);
+        }
+        return Named::Unmatched(shown);
     }
+    by_start(items, name, tab_name, shown)
+}
+
+/// The fewest glyphs (as [`crate::item_lookup::item_key`] writes them) a name read without its
+/// "..." must have to be taken for one cut short: the game cuts only long names.
+const LOST_DOTS_SHORTEST: usize = 10;
+
+/// Name a name the game cut short, `name` without its "...", by the Item names it starts.
+fn by_start(items: &ItemSet, name: &str, tab: &str, shown: String) -> Named {
     let mut names = items.names_starting_with(name);
     // The game's tabs are Equip, Use, Etc, Setup and Cash. A tab it isn't can't narrow the
     // choice (a misread), and narrows it to nothing if no name starting so is filed under it.
